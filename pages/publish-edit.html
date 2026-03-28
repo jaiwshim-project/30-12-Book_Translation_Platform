@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>출판편집 - ReBook AI</title>
+<style>
+  :root {
+    --navy: #1a1a2e; --navy-mid: #16213e; --navy-light: #0f3460;
+    --gold: #e8b931; --gold-light: #f5cc5a;
+    --white: #ffffff; --gray-100: #f4f4f8; --gray-200: #e2e2ea;
+    --gray-300: #d0d0de; --gray-400: #9999aa; --gray-600: #55556a;
+    --success: #2ecc71; --sidebar-w: 240px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: system-ui, -apple-system, sans-serif; background:var(--gray-100); color:var(--navy); display:flex; height:100vh; overflow:hidden; }
+
+  /* ── SIDEBAR ── */
+  .sidebar { width:var(--sidebar-w); background:#16213e; height:100vh; flex-shrink:0; display:flex; flex-direction:column; overflow-y:auto; z-index:100; transition:transform 0.3s; position:fixed; top:0; left:0; }
+  .sidebar-logo { padding:16px; border-bottom:1px solid rgba(232,185,49,0.2); display:flex; align-items:center; gap:10px; flex-shrink:0; }
+  .logo-icon { font-size:22px; }
+  .logo-text { color:var(--gold); font-weight:700; font-size:13px; line-height:1.3; }
+  .sidebar-section { margin-bottom: 6px; }
+  .sidebar-label { font-size:0.7rem; font-weight:700; color:rgba(255,255,255,0.75); letter-spacing:1.5px; text-transform:uppercase; padding:0 20px 8px; margin-top:12px; }
+  .sidebar-item { display:flex; align-items:center; gap:10px; padding:10px 20px; color:rgba(255,255,255,0.9); text-decoration:none; font-size:0.9rem; transition:all 0.2s; border-left:3px solid transparent; }
+  .sidebar-item:hover { color:#fff; background:rgba(255,255,255,0.06); }
+  .sidebar-item.active { color:var(--gold); background:rgba(232,185,49,0.1); border-left-color:var(--gold); }
+  .sidebar-icon { font-size:1rem; width:20px; text-align:center; }
+
+  /* nav-group / sub-menu */
+  .nav-group { margin:0; }
+  .nav-sub { padding-left:20px; display:block; }
+  .sub-link {
+    display:flex; align-items:center; gap:8px;
+    font-size:12px !important;
+    padding:6px 12px !important;
+    color:rgba(255,255,255,0.8) !important;
+    border-left:2px solid rgba(232,185,49,0.2);
+    text-decoration:none; transition:all 0.2s;
+  }
+  .sub-link:hover, .sub-link.active {
+    color:#e8b931 !important;
+    border-left-color:#e8b931;
+    background:rgba(232,185,49,0.05);
+  }
+
+  /* ── LAYOUT ── */
+  .layout { margin-left:var(--sidebar-w); display:flex; flex-direction:column; height:100vh; flex:1; overflow:hidden; }
+
+  /* TOP BAR */
+  .topbar {
+    background:var(--white); border-bottom:1px solid var(--gray-200);
+    padding:0 20px; height:52px;
+    display:flex; align-items:center; gap:12px; flex-shrink:0;
+  }
+  .hamburger { display:none; flex-direction:column; gap:4px; cursor:pointer; padding:4px; background:none; border:none; }
+  .hamburger span { width:20px; height:2px; background:var(--navy); border-radius:2px; display:block; }
+  .topbar-title { font-size:16px; font-weight:700; color:var(--navy); flex:1; }
+  .autosave-indicator { font-size:12px; color:#444; display:flex; align-items:center; gap:4px; }
+  .autosave-indicator.saving { color:var(--gold); }
+  .autosave-dot { width:8px; height:8px; border-radius:50%; background:var(--gray-300); }
+  .autosave-indicator.saving .autosave-dot { background:var(--gold); animation:pulse 0.8s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* MAIN SCROLL AREA */
+  .main-content { flex:1; overflow-y:auto; padding:24px; }
+
+  /* SECTIONS */
+  .section { background:var(--white); border-radius:12px; border:1.5px solid rgba(232,185,49,0.15); margin-bottom:24px; overflow:hidden; box-shadow:0 2px 12px rgba(0,0,0,0.08); }
+  .section-header {
+    padding:16px 20px; border-bottom:1.5px solid rgba(232,185,49,0.3);
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--navy);
+  }
+  .section-title { font-size:15px; font-weight:700; color:var(--white); display:flex; align-items:center; gap:8px; }
+  .section-body { padding:20px; }
+
+  /* FORM FIELDS */
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .form-grid.single { grid-template-columns:1fr; }
+  .field-group { display:flex; flex-direction:column; gap:6px; }
+  .field-label { font-size:12px; font-weight:600; color:#222; }
+  .field-input {
+    padding:9px 12px; border:1.5px solid var(--gray-200); border-radius:8px;
+    font-size:13px; color:var(--navy); font-family:inherit;
+    transition:border-color 0.2s; background:var(--white);
+  }
+  .field-input:focus { outline:none; border-color:var(--gold); }
+  .field-textarea {
+    padding:10px 12px; border:1.5px solid var(--gray-200); border-radius:8px;
+    font-size:13px; color:var(--navy); font-family:inherit;
+    resize:vertical; min-height:100px; line-height:1.6;
+    transition:border-color 0.2s;
+  }
+  .field-textarea:focus { outline:none; border-color:var(--gold); }
+  .field-select {
+    padding:9px 12px; border:1.5px solid var(--gray-200); border-radius:8px;
+    font-size:13px; color:var(--navy); font-family:inherit;
+    background:var(--white); cursor:pointer;
+  }
+  .field-select:focus { outline:none; border-color:var(--gold); }
+
+  /* TOC LIST */
+  .toc-list { list-style:none; display:flex; flex-direction:column; gap:4px; }
+  .toc-item {
+    display:flex; align-items:center; gap:8px;
+    padding:10px 12px; border:1.5px solid var(--gray-200); border-radius:8px;
+    background:var(--white); cursor:grab; transition:all 0.15s;
+    user-select:none;
+  }
+  .toc-item:hover { border-color:var(--gold); background:rgba(232,185,49,0.03); }
+  .toc-item.dragging { opacity:0.4; border-style:dashed; }
+  .toc-item.drag-over { border-color:var(--gold); background:rgba(232,185,49,0.08); }
+  .toc-handle { font-size:16px; color:#555; cursor:grab; flex-shrink:0; }
+  .toc-num { font-size:11px; font-weight:700; color:#444; min-width:32px; }
+  .toc-title-text { flex:1; font-size:13px; font-weight:600; color:var(--navy); }
+  .toc-title-input {
+    flex:1; padding:4px 8px; border:1.5px solid var(--gold); border-radius:6px;
+    font-size:13px; font-weight:600; color:var(--navy); font-family:inherit;
+  }
+  .toc-title-input:focus { outline:none; }
+  .toc-actions { display:flex; gap:4px; flex-shrink:0; }
+  .toc-btn {
+    padding:4px 8px; border-radius:6px; border:1.5px solid var(--gray-200);
+    background:var(--white); cursor:pointer; font-size:12px; transition:all 0.15s;
+  }
+  .toc-btn:hover { border-color:var(--gold); }
+  .toc-btn.danger:hover { border-color:#e74c3c; color:#e74c3c; }
+  .toc-add-btn {
+    padding:7px 14px; border-radius:8px; border:1.5px dashed var(--gold);
+    background:rgba(232,185,49,0.05); cursor:pointer; font-size:12px; font-weight:700;
+    color:var(--gold); transition:all 0.2s;
+  }
+  .toc-add-btn:hover { background:rgba(232,185,49,0.12); }
+
+  /* BODY EDITOR */
+  .body-editor-layout { display:flex; gap:0; border:1px solid var(--gray-200); border-radius:8px; overflow:hidden; min-height:600px; }
+  .chapter-nav { width:220px; flex-shrink:0; background:var(--gray-100); border-right:1px solid var(--gray-200); overflow-y:auto; }
+  .chapter-nav-item {
+    padding:10px 14px; font-size:12px; font-weight:600; cursor:pointer;
+    color:var(--gray-600); border-bottom:1px solid var(--gray-200); transition:all 0.15s;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .chapter-nav-item:hover { background:var(--white); color:var(--navy); }
+  .chapter-nav-item.active { background:var(--white); color:var(--gold); border-left:3px solid var(--gold); }
+  .editor-pane { flex:1; display:flex; flex-direction:column; min-width:0; }
+  .editor-toolbar {
+    padding:8px 12px; border-bottom:1px solid var(--gray-200);
+    display:flex; align-items:center; gap:4px; flex-wrap:wrap; background:var(--white);
+  }
+  .fmt-btn {
+    width:32px; height:28px; border-radius:5px; border:1.5px solid var(--gray-200);
+    background:var(--white); cursor:pointer; font-size:13px; font-weight:700;
+    color:var(--navy); display:flex; align-items:center; justify-content:center;
+    transition:all 0.15s;
+  }
+  .fmt-btn:hover { border-color:var(--gold); color:var(--gold); }
+  .fmt-sep { width:1px; height:20px; background:var(--gray-200); margin:0 4px; }
+  .editor-chapter-title { padding:12px 16px; border-bottom:1px solid var(--gray-200); }
+  .editor-chapter-title input {
+    width:100%; padding:8px 12px; border:1.5px solid var(--gray-200); border-radius:8px;
+    font-size:15px; font-weight:700; color:var(--navy); font-family:inherit;
+  }
+  .editor-chapter-title input:focus { outline:none; border-color:var(--gold); }
+  .editor-body-wrap { flex:1; padding:16px; overflow-y:auto; }
+  .editor-body {
+    min-height:480px; padding:16px; border:1.5px solid var(--gray-200); border-radius:8px;
+    font-size:14px; line-height:1.8; color:var(--navy); outline:none;
+    white-space:pre-wrap; word-break:break-word;
+  }
+  .editor-body:focus { border-color:var(--gold); }
+  .editor-footer { padding:12px 16px; border-top:1px solid var(--gray-200); display:flex; gap:8px; align-items:center; }
+  .editor-empty { display:flex; align-items:center; justify-content:center; height:100%; color:var(--gray-400); font-size:14px; }
+
+  /* PREVIEW */
+  .preview-controls { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+  .preview-ctrl-group { display:flex; align-items:center; gap:6px; }
+  .preview-label { font-size:12px; font-weight:600; color:#444; }
+  .preview-select {
+    padding:6px 10px; border:1.5px solid var(--gray-200); border-radius:7px;
+    font-size:12px; color:var(--navy); background:var(--white);
+  }
+  .preview-btn {
+    padding:6px 12px; border:1.5px solid var(--gray-200); border-radius:7px;
+    background:var(--white); cursor:pointer; font-size:12px; font-weight:600;
+    color:var(--navy); transition:all 0.15s;
+  }
+  .preview-btn:hover { border-color:var(--gold); color:var(--gold); }
+  .preview-area-wrap { display:flex; justify-content:center; }
+  .preview-page {
+    width:595px; min-height:842px; background:var(--white);
+    box-shadow:0 4px 24px rgba(0,0,0,0.12); padding:72px 64px;
+    border-radius:4px; position:relative;
+  }
+  .preview-cover { text-align:center; padding:80px 0 60px; border-bottom:2px solid var(--navy); margin-bottom:40px; }
+  .preview-cover-title { font-size:28px; font-weight:900; color:var(--navy); margin-bottom:12px; line-height:1.3; }
+  .preview-cover-subtitle { font-size:16px; color:#333; margin-bottom:24px; }
+  .preview-cover-author { font-size:14px; color:#444; }
+  .preview-toc { margin-bottom:40px; }
+  .preview-toc-title { font-size:18px; font-weight:700; color:var(--navy); margin-bottom:16px; border-bottom:1px solid var(--gray-200); padding-bottom:8px; }
+  .preview-toc-item { padding:5px 0; font-size:13px; color:var(--navy); display:flex; gap:8px; }
+  .preview-toc-num { color:var(--gray-400); min-width:40px; }
+  .preview-chapter { margin-bottom:48px; }
+  .preview-ch-title { font-size:20px; font-weight:800; color:var(--navy); margin-bottom:20px; padding-bottom:10px; border-bottom:2px solid var(--gold); }
+  .preview-ch-body { font-size:14px; line-height:1.9; color:#222; white-space:pre-wrap; word-break:break-word; }
+  .preview-preface { font-size:13px; line-height:1.8; color:var(--gray-600); font-style:italic; margin-bottom:32px; padding:16px; background:var(--gray-100); border-radius:8px; }
+  .preview-nav { display:flex; justify-content:center; gap:12px; margin-top:16px; }
+
+  /* EXPORT */
+  .export-btns { display:flex; gap:12px; flex-wrap:wrap; }
+  .export-btn {
+    padding:12px 20px; border-radius:10px; border:none;
+    background:var(--navy); color:var(--white);
+    font-size:13px; font-weight:700; cursor:pointer;
+    display:flex; align-items:center; gap:8px;
+    transition:all 0.2s;
+  }
+  .export-btn:hover { background:var(--navy-light); transform:translateY(-1px); }
+  .export-btn.gold { background:var(--gold); color:var(--navy); border:1.5px solid #d4a82a; box-shadow:0 2px 8px rgba(232,185,49,0.25); }
+  .export-btn.gold:hover { background:var(--gold-light); box-shadow:0 4px 16px rgba(232,185,49,0.3); transform:translateY(-1px); }
+
+  /* ACTION BUTTONS */
+  .btn-primary {
+    padding:8px 16px; border-radius:8px; border:none;
+    background:var(--navy); color:var(--white);
+    font-size:13px; font-weight:700; cursor:pointer; transition:all 0.2s;
+  }
+  .btn-primary:hover { background:var(--navy-light); }
+  .btn-danger {
+    padding:8px 16px; border-radius:8px; border:none;
+    background:#e74c3c; color:var(--white);
+    font-size:13px; font-weight:700; cursor:pointer; transition:all 0.2s;
+  }
+  .btn-danger:hover { background:#c0392b; }
+
+  /* NO DATA */
+  .no-data { text-align:center; padding:60px 20px; color:var(--gray-400); }
+  .no-data-icon { font-size:48px; margin-bottom:12px; }
+  .no-data-text { font-size:14px; margin-bottom:16px; }
+  .no-data-link { color:var(--gold); text-decoration:none; font-weight:700; }
+
+  /* RESPONSIVE */
+  @media (max-width:768px) {
+    .sidebar { transform:translateX(-100%); }
+    .sidebar.open { transform:translateX(0); }
+    .layout { margin-left:0; }
+    .hamburger { display:flex; }
+    .form-grid { grid-template-columns:1fr; }
+    .body-editor-layout { flex-direction:column; }
+    .chapter-nav { width:100%; height:160px; border-right:none; border-bottom:1px solid var(--gray-200); }
+    .preview-page { width:100%; min-height:auto; padding:32px 24px; }
+    .sidebar-overlay { display:block; }
+  }
+  .sidebar-overlay {
+    display:none; position:fixed; inset:0; background:rgba(0,0,0,0.4);
+    z-index:99;
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR OVERLAY (mobile) -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<!-- SIDEBAR -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <img src="../assets/logo-rebook-ai.jpg" alt="ReBook AI" style="height:36px; border-radius:6px;">
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">메인</div>
+    <a href="dashboard.html" class="sidebar-item"><span class="sidebar-icon">📊</span>대시보드</a>
+    <a href="library.html" class="sidebar-item"><span class="sidebar-icon">📖</span>내 서재</a>
+    <a href="settings.html" class="sidebar-item"><span class="sidebar-icon">⚙️</span>설정</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">번역</div>
+    <a href="upload.html" class="sidebar-item"><span class="sidebar-icon">⬆️</span>책 업로드</a>
+    <a href="progress.html" class="sidebar-item"><span class="sidebar-icon">🔄</span>번역 진행 상태</a>
+    <a href="result.html" class="sidebar-item"><span class="sidebar-icon">📋</span>번역 결과</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">콘텐츠 확장</div>
+    <a href="ai-content.html" class="sidebar-item"><span class="sidebar-icon">🤖</span>AI 확장 콘텐츠</a>
+    <a href="summary-studio.html" class="sidebar-item"><span class="sidebar-icon">🎨</span>요약 스튜디오</a>
+    <a href="gallery.html" class="sidebar-item"><span class="sidebar-icon">🖼️</span>이미지 갤러리</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">출판</div>
+    <div class="nav-group">
+      <a href="publish-edit.html" class="sidebar-item active"><span class="sidebar-icon">📰</span>출판편집</a>
+      <div class="nav-sub">
+        <a href="#section-title" class="sub-link" onclick="scrollToSection('title'); return false;">📌 제목 편집</a>
+        <a href="#section-toc" class="sub-link" onclick="scrollToSection('toc'); return false;">📑 목차 구성</a>
+        <a href="#section-body" class="sub-link" onclick="scrollToSection('body'); return false;">📄 본문 편집</a>
+        <a href="#section-preview" class="sub-link" onclick="scrollToSection('preview'); return false;">👁️ 미리보기</a>
+        <a href="#section-export" class="sub-link" onclick="scrollToSection('export'); return false;">📤 내보내기</a>
+      </div>
+    </div>
+    <a href="publish.html" class="sidebar-item"><span class="sidebar-icon">📤</span>공유/출판</a>
+    <a href="notes.html" class="sidebar-item"><span class="sidebar-icon">📝</span>지식 노트</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">도움말</div>
+    <a href="manual.html" class="sidebar-item"><span class="sidebar-icon">📚</span>매뉴얼</a>
+    <a href="architecture.html" class="sidebar-item"><span class="sidebar-icon">🏗️</span>구조도</a>
+  </div>
+</nav>
+
+<!-- MAIN LAYOUT -->
+<div class="layout">
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <button class="hamburger" id="hamburgerBtn" aria-label="메뉴 열기/닫기" onclick="toggleSidebar()">
+      <span></span><span></span><span></span>
+    </button>
+    <div class="topbar-title">📰 출판편집</div>
+    <div class="autosave-indicator" id="autosaveIndicator">
+      <div class="autosave-dot"></div>
+      <span id="autosaveText">자동 저장 대기</span>
+    </div>
+  </div>
+
+  <!-- SCROLLABLE CONTENT -->
+  <div class="main-content" id="mainContent">
+    <div id="noDataMsg" class="no-data" style="display:none;">
+      <div class="no-data-icon">📭</div>
+      <div class="no-data-text">번역된 책 데이터가 없습니다.<br>먼저 번역을 완료해주세요.</div>
+      <a href="upload.html" class="no-data-link">책 업로드하기 →</a>
+    </div>
+
+    <!-- ── 섹션 1: 제목 편집 ── -->
+    <div class="section" id="section-title">
+      <div class="section-header">
+        <div class="section-title">📌 책 제목 편집</div>
+      </div>
+      <div class="section-body">
+        <div class="form-grid">
+          <div class="field-group">
+            <label class="field-label">책 제목 *</label>
+            <input type="text" class="field-input" id="f-title" placeholder="책 제목을 입력하세요" oninput="autoSave()">
+          </div>
+          <div class="field-group">
+            <label class="field-label">부제목</label>
+            <input type="text" class="field-input" id="f-subtitle" placeholder="부제목 (선택)" oninput="autoSave()">
+          </div>
+          <div class="field-group">
+            <label class="field-label">저자</label>
+            <input type="text" class="field-input" id="f-author" placeholder="원작자 이름" oninput="autoSave()">
+          </div>
+          <div class="field-group">
+            <label class="field-label">역자</label>
+            <input type="text" class="field-input" id="f-translator" placeholder="번역자 이름" oninput="autoSave()">
+          </div>
+          <div class="field-group">
+            <label class="field-label">출판사</label>
+            <input type="text" class="field-input" id="f-publisher" placeholder="출판사 이름" oninput="autoSave()">
+          </div>
+          <div class="field-group">
+            <label class="field-label">출판일</label>
+            <input type="date" class="field-input" id="f-pubdate" onchange="autoSave()">
+          </div>
+          <div class="field-group">
+            <label class="field-label">장르</label>
+            <select class="field-select" id="f-genre" onchange="autoSave()">
+              <option value="">장르 선택</option>
+              <option value="소설">소설</option>
+              <option value="역사">역사</option>
+              <option value="철학">철학</option>
+              <option value="과학">과학</option>
+              <option value="경제/경영">경제/경영</option>
+              <option value="자기계발">자기계발</option>
+              <option value="예술">예술</option>
+              <option value="의학">의학</option>
+              <option value="전통의학">전통의학</option>
+              <option value="종교/영성">종교/영성</option>
+              <option value="기타">기타</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:16px; display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+          <div class="field-group">
+            <label class="field-label">머리말 (서문)</label>
+            <textarea class="field-textarea" id="f-preface" rows="5" placeholder="머리말을 입력하세요..." oninput="autoSave()"></textarea>
+          </div>
+          <div class="field-group">
+            <label class="field-label">맺음말 (후기)</label>
+            <textarea class="field-textarea" id="f-afterword" rows="5" placeholder="맺음말을 입력하세요..." oninput="autoSave()"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 섹션 2: 목차 구성 ── -->
+    <div class="section" id="section-toc">
+      <div class="section-header">
+        <div class="section-title">📑 목차 구성</div>
+        <div style="display:flex;gap:8px;">
+          <button class="toc-add-btn" id="btnAutoToc" onclick="autoAnalyzeToc()" style="background:rgba(232,185,49,0.15);border-color:var(--gold);">🤖 AI 목차 자동 분석</button>
+          <button class="toc-add-btn" onclick="addChapter()">+ 챕터 추가</button>
+        </div>
+      </div>
+      <div class="section-body">
+        <!-- AI 분석 진행 표시 -->
+        <div id="tocAnalyzeProgress" style="display:none; text-align:center; padding:20px;">
+          <div style="width:36px;height:36px;border:3px solid rgba(232,185,49,0.2);border-top-color:#e8b931;border-radius:50%;animation:pulse 0.8s linear infinite;margin:0 auto 12px;"></div>
+          <div style="color:var(--gold);font-weight:600;" id="tocAnalyzeMsg">🤖 AI가 본문을 분석하여 목차를 생성하고 있습니다...</div>
+          <div style="color:var(--gray-400);font-size:12px;margin-top:4px;" id="tocAnalyzeDetail"></div>
+        </div>
+        <ul class="toc-list" id="tocList"></ul>
+        <div id="tocEmpty" style="display:none; text-align:center; padding:30px; color:var(--gray-400);">
+          <div style="font-size:36px;margin-bottom:8px;">📑</div>
+          <div>목차가 비어있습니다.</div>
+          <div style="font-size:12px;margin-top:8px;">🤖 <strong style="color:var(--gold);">AI 목차 자동 분석</strong> 버튼을 클릭하여 본문에서 목차를 자동으로 생성하세요.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 섹션 3: 본문 편집 ── -->
+    <div class="section" id="section-body">
+      <div class="section-header">
+        <div class="section-title">📄 본문 편집</div>
+      </div>
+      <div class="section-body" style="padding:0;">
+        <div class="body-editor-layout">
+          <!-- 좌측 챕터 내비 -->
+          <div class="chapter-nav" id="chapterNav"></div>
+          <!-- 우측 편집기 -->
+          <div class="editor-pane">
+            <div id="editorEmpty" class="editor-empty" style="height:600px;">
+              <div>← 좌측에서 챕터를 선택하세요</div>
+            </div>
+            <div id="editorPanel" style="display:none; flex-direction:column; flex:1;">
+              <!-- 툴바 -->
+              <div class="editor-toolbar">
+                <button class="fmt-btn" title="굵게 (Bold)" onclick="execFmt('bold')"><b>B</b></button>
+                <button class="fmt-btn" title="기울임 (Italic)" onclick="execFmt('italic')"><i>I</i></button>
+                <button class="fmt-btn" title="밑줄 (Underline)" onclick="execFmt('underline')"><u>U</u></button>
+                <div class="fmt-sep"></div>
+                <button class="fmt-btn" title="제목2 (H2)" onclick="execFmt('formatBlock','h2')" style="font-size:11px;">H2</button>
+                <button class="fmt-btn" title="제목3 (H3)" onclick="execFmt('formatBlock','h3')" style="font-size:11px;">H3</button>
+                <button class="fmt-btn" title="단락" onclick="execFmt('formatBlock','p')" style="font-size:11px;">P</button>
+                <div class="fmt-sep"></div>
+                <button class="fmt-btn" title="목록" onclick="execFmt('insertUnorderedList')" style="font-size:14px;">☰</button>
+                <button class="fmt-btn" title="번호 목록" onclick="execFmt('insertOrderedList')" style="font-size:14px;">≡</button>
+                <button class="fmt-btn" title="인용" onclick="execFmt('formatBlock','blockquote')" style="font-size:14px;">❝</button>
+                <button class="fmt-btn" title="구분선" onclick="execFmt('insertHorizontalRule')" style="font-size:14px;">—</button>
+                <div class="fmt-sep"></div>
+                <button class="fmt-btn" title="들여쓰기" onclick="execFmt('indent')" style="font-size:14px;">→</button>
+                <button class="fmt-btn" title="내어쓰기" onclick="execFmt('outdent')" style="font-size:14px;">←</button>
+              </div>
+              <!-- 챕터 제목 -->
+              <div class="editor-chapter-title">
+                <input type="text" id="editorChTitle" placeholder="챕터 제목" oninput="saveChapterTitle()">
+              </div>
+              <!-- 본문 -->
+              <div class="editor-body-wrap">
+                <div class="editor-body" id="editorBody" contenteditable="true" oninput="saveChapterBody()"></div>
+              </div>
+              <!-- 하단 버튼 -->
+              <div class="editor-footer">
+                <button class="btn-primary" onclick="saveCurrentChapter()">💾 저장</button>
+                <button class="btn-danger" onclick="restoreOriginal()">🔄 원본 복원</button>
+                <span id="editorSaveMsg" style="font-size:12px;color:var(--success);margin-left:8px;opacity:0;transition:opacity 0.5s;"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 섹션 4: 미리보기 ── -->
+    <div class="section" id="section-preview">
+      <div class="section-header">
+        <div class="section-title">👁️ 출판 미리보기</div>
+      </div>
+      <div class="section-body">
+        <div class="preview-controls">
+          <div class="preview-ctrl-group">
+            <span class="preview-label">글꼴:</span>
+            <select class="preview-select" id="previewFont" onchange="updatePreview()">
+              <option value="system-ui, sans-serif">고딕 (Sans-serif)</option>
+              <option value="Georgia, 'Times New Roman', serif">명조 (Serif)</option>
+            </select>
+          </div>
+          <div class="preview-ctrl-group">
+            <span class="preview-label">크기:</span>
+            <button class="preview-btn" onclick="changePreviewFontSize(-1)">A-</button>
+            <span id="previewFontSizeLabel" style="font-size:12px;font-weight:700;color:var(--navy);min-width:30px;text-align:center;">16px</span>
+            <button class="preview-btn" onclick="changePreviewFontSize(1)">A+</button>
+          </div>
+          <div class="preview-ctrl-group">
+            <button class="preview-btn" onclick="prevPreviewPage()">◀ 이전</button>
+            <span id="previewPageLabel" style="font-size:12px;font-weight:600;color:var(--navy);min-width:60px;text-align:center;">1 / 1</span>
+            <button class="preview-btn" onclick="nextPreviewPage()">다음 ▶</button>
+          </div>
+          <button class="preview-btn" onclick="refreshPreview()" style="margin-left:auto;">🔄 새로고침</button>
+        </div>
+        <div class="preview-area-wrap">
+          <div class="preview-page" id="previewPage"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 섹션 5: 내보내기 ── -->
+    <div class="section" id="section-export">
+      <div class="section-header">
+        <div class="section-title">📤 내보내기</div>
+      </div>
+      <div class="section-body">
+        <div class="export-btns">
+          <button class="export-btn gold" onclick="exportPDF()">⬇️ PDF 다운로드</button>
+          <button class="export-btn" onclick="exportMD()">⬇️ Markdown (.md)</button>
+          <button class="export-btn" onclick="exportHTML()">⬇️ HTML 파일</button>
+          <button class="export-btn" onclick="exportTXT()">⬇️ 텍스트 (.txt)</button>
+        </div>
+        <p style="margin-top:12px;font-size:12px;color:var(--gray-400);">편집된 내용이 포함된 파일로 다운로드됩니다. PDF는 브라우저 인쇄 기능을 활용합니다.</p>
+      </div>
+    </div>
+
+  </div><!-- /main-content -->
+</div><!-- /layout -->
+
+<script>
+// ── 데이터 ──────────────────────────────────────────────────────────────
+let projectData = {};
+let editableBook = null;
+let currentChapterIdx = -1;
+let previewPageIdx = 0;
+let previewFontSize = 16;
+let autosaveTimer = null;
+
+// ── INIT ─────────────────────────────────────────────────────────────────
+function init() {
+  try { projectData = JSON.parse(localStorage.getItem('current_project') || '{}'); } catch(e) {}
+  const saved = (() => { try { return JSON.parse(localStorage.getItem('publish_edit_data') || 'null'); } catch(e) { return null; } })();
+
+  if (!projectData.translatedBook && !saved) {
+    document.getElementById('noDataMsg').style.display = 'block';
+    return;
+  }
+
+  if (saved && saved.bookId && saved.bookId === (projectData.id || 'demo')) {
+    editableBook = saved;
+  } else if (projectData.translatedBook) {
+    editableBook = createEditableBook(projectData);
+  } else if (saved) {
+    editableBook = saved; // fallback: just use saved
+  } else {
+    editableBook = createDemoBook();
+  }
+
+  renderTitleSection();
+  renderTocSection();
+  renderChapterNav();
+  renderPreview();
+
+  // 챕터가 있으면 첫 번째 챕터 자동 열기
+  if (editableBook.chapters.length > 0) {
+    openChapter(0);
+  }
+}
+
+function createEditableBook(project) {
+  const book = project.translatedBook;
+  return {
+    bookId: project.id || ('proj_' + Date.now()),
+    title: book.title || project.fileName || '제목 없음',
+    subtitle: '',
+    author: book.author || '',
+    translator: '',
+    publisher: '',
+    publishDate: '',
+    genre: '',
+    preface: '',
+    afterword: '',
+    chapters: (book.chapters || []).map((ch, i) => ({
+      id: i,
+      title: ch.title || `챕터 ${i + 1}`,
+      body: ch.sections
+        ? ch.sections.map(s => s.translatedContent || s.content || '').join('\n\n')
+        : (ch.translatedContent || ch.content || ''),
+      originalBody: ch.sections
+        ? ch.sections.map(s => s.translatedContent || s.content || '').join('\n\n')
+        : (ch.translatedContent || ch.content || '')
+    }))
+  };
+}
+
+function createDemoBook() {
+  return {
+    bookId: 'demo_' + Date.now(),
+    title: '예시 번역 도서',
+    subtitle: '번역 플랫폼 데모',
+    author: '저자 미상',
+    translator: '',
+    publisher: '',
+    publishDate: '',
+    genre: '',
+    preface: '',
+    afterword: '',
+    chapters: [
+      { id:0, title:'제1장 서론', body:'이 책은 예시 번역 결과입니다.\n\n번역 결과 페이지에서 번역 후 이 페이지로 이동하면 실제 내용이 표시됩니다.', originalBody:'이 책은 예시 번역 결과입니다.' },
+      { id:1, title:'제2장 본론', body:'본론의 내용이 이곳에 표시됩니다.', originalBody:'본론의 내용이 이곳에 표시됩니다.' },
+      { id:2, title:'제3장 결론', body:'결론의 내용이 이곳에 표시됩니다.', originalBody:'결론의 내용이 이곳에 표시됩니다.' }
+    ]
+  };
+}
+
+// ── AUTO SAVE ─────────────────────────────────────────────────────────────
+function autoSave() {
+  if (!editableBook) return;
+  // 메타 필드 반영
+  editableBook.title = document.getElementById('f-title').value;
+  editableBook.subtitle = document.getElementById('f-subtitle').value;
+  editableBook.author = document.getElementById('f-author').value;
+  editableBook.translator = document.getElementById('f-translator').value;
+  editableBook.publisher = document.getElementById('f-publisher').value;
+  editableBook.publishDate = document.getElementById('f-pubdate').value;
+  editableBook.genre = document.getElementById('f-genre').value;
+  editableBook.preface = document.getElementById('f-preface').value;
+  editableBook.afterword = document.getElementById('f-afterword').value;
+
+  showAutosaving();
+  clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(() => {
+    savePublishData();
+    showAutosaved();
+  }, 800);
+}
+
+function savePublishData() {
+  if (!editableBook) return;
+  localStorage.setItem('publish_edit_data', JSON.stringify(editableBook));
+}
+
+function showAutosaving() {
+  const el = document.getElementById('autosaveIndicator');
+  const txt = document.getElementById('autosaveText');
+  el.className = 'autosave-indicator saving';
+  txt.textContent = '저장 중...';
+}
+function showAutosaved() {
+  const el = document.getElementById('autosaveIndicator');
+  const txt = document.getElementById('autosaveText');
+  el.className = 'autosave-indicator';
+  txt.textContent = '저장됨 ✓';
+  setTimeout(() => { txt.textContent = '자동 저장'; }, 2000);
+}
+
+// ── SECTION 1: TITLE ─────────────────────────────────────────────────────
+function renderTitleSection() {
+  if (!editableBook) return;
+  document.getElementById('f-title').value      = editableBook.title || '';
+  document.getElementById('f-subtitle').value   = editableBook.subtitle || '';
+  document.getElementById('f-author').value     = editableBook.author || '';
+  document.getElementById('f-translator').value = editableBook.translator || '';
+  document.getElementById('f-publisher').value  = editableBook.publisher || '';
+  document.getElementById('f-pubdate').value    = editableBook.publishDate || '';
+  document.getElementById('f-genre').value      = editableBook.genre || '';
+  document.getElementById('f-preface').value    = editableBook.preface || '';
+  document.getElementById('f-afterword').value  = editableBook.afterword || '';
+}
+
+// ── SECTION 2: TOC ────────────────────────────────────────────────────────
+function renderTocSection() {
+  if (!editableBook) return;
+  const list = document.getElementById('tocList');
+  list.innerHTML = '';
+
+  // 빈 목차 또는 챕터 1개(전체가 하나)인 경우 안내 표시
+  const tocEmpty = document.getElementById('tocEmpty');
+  if (editableBook.chapters.length <= 1) {
+    if (tocEmpty) tocEmpty.style.display = '';
+  } else {
+    if (tocEmpty) tocEmpty.style.display = 'none';
+  }
+
+  editableBook.chapters.forEach((ch, i) => {
+    const li = document.createElement('li');
+    li.className = 'toc-item';
+    li.draggable = true;
+    li.dataset.idx = i;
+    li.innerHTML = `
+      <span class="toc-handle" title="드래그하여 이동">☰</span>
+      <span class="toc-num">${i + 1}장</span>
+      <span class="toc-title-text" id="toc-title-${i}">${escHtml(ch.title)}</span>
+      <div class="toc-actions">
+        <button class="toc-btn" onclick="editTocTitle(${i})" title="제목 편집">✏️</button>
+        <button class="toc-btn danger" onclick="deleteChapter(${i})" title="삭제">🗑️</button>
+        <button class="toc-btn" onclick="moveChapter(${i},-1)" title="위로" ${i===0?'disabled':''}>↑</button>
+        <button class="toc-btn" onclick="moveChapter(${i},1)" title="아래로" ${i===editableBook.chapters.length-1?'disabled':''}>↓</button>
+      </div>`;
+    // drag events
+    li.addEventListener('dragstart', onDragStart);
+    li.addEventListener('dragover', onDragOver);
+    li.addEventListener('drop', onDrop);
+    li.addEventListener('dragend', onDragEnd);
+    list.appendChild(li);
+  });
+}
+
+let dragSrcIdx = -1;
+function onDragStart(e) { dragSrcIdx = +this.dataset.idx; this.classList.add('dragging'); }
+function onDragOver(e) { e.preventDefault(); document.querySelectorAll('.toc-item').forEach(i=>i.classList.remove('drag-over')); this.classList.add('drag-over'); }
+function onDrop(e) {
+  e.preventDefault();
+  const destIdx = +this.dataset.idx;
+  if (dragSrcIdx === destIdx) return;
+  const arr = editableBook.chapters;
+  const [moved] = arr.splice(dragSrcIdx, 1);
+  arr.splice(destIdx, 0, moved);
+  arr.forEach((c, i) => c.id = i);
+  renderTocSection(); renderChapterNav();
+  savePublishData(); showAutosaved();
+}
+function onDragEnd() { document.querySelectorAll('.toc-item').forEach(i=>i.classList.remove('dragging','drag-over')); }
+
+function editTocTitle(idx) {
+  const span = document.getElementById(`toc-title-${idx}`);
+  const cur = editableBook.chapters[idx].title;
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'toc-title-input';
+  input.value = cur;
+  input.onblur = () => confirmTocTitle(idx, input.value);
+  input.onkeydown = (e) => { if (e.key==='Enter') input.blur(); if (e.key==='Escape') { input.value=cur; input.blur(); } };
+  span.replaceWith(input);
+  input.focus(); input.select();
+}
+
+function confirmTocTitle(idx, val) {
+  editableBook.chapters[idx].title = val.trim() || `챕터 ${idx+1}`;
+  renderTocSection(); renderChapterNav();
+  savePublishData(); showAutosaved();
+  if (currentChapterIdx === idx) document.getElementById('editorChTitle').value = editableBook.chapters[idx].title;
+}
+
+function deleteChapter(idx) {
+  if (!confirm(`"${editableBook.chapters[idx].title}" 챕터를 삭제하시겠습니까?\n이 작업은 되돌릴 수 없습니다.`)) return;
+  editableBook.chapters.splice(idx, 1);
+  editableBook.chapters.forEach((c, i) => c.id = i);
+  if (currentChapterIdx >= editableBook.chapters.length) currentChapterIdx = editableBook.chapters.length - 1;
+  renderTocSection(); renderChapterNav();
+  if (currentChapterIdx >= 0) openChapter(currentChapterIdx);
+  else { document.getElementById('editorEmpty').style.display='flex'; document.getElementById('editorPanel').style.display='none'; }
+  savePublishData(); showAutosaved();
+}
+
+function moveChapter(idx, dir) {
+  const dest = idx + dir;
+  if (dest < 0 || dest >= editableBook.chapters.length) return;
+  const arr = editableBook.chapters;
+  [arr[idx], arr[dest]] = [arr[dest], arr[idx]];
+  arr.forEach((c, i) => c.id = i);
+  renderTocSection(); renderChapterNav();
+  if (currentChapterIdx === idx) currentChapterIdx = dest;
+  savePublishData(); showAutosaved();
+}
+
+function addChapter() {
+  const num = editableBook.chapters.length + 1;
+  editableBook.chapters.push({ id: editableBook.chapters.length, title: `새 챕터 ${num}`, body: '', originalBody: '' });
+  renderTocSection(); renderChapterNav();
+  savePublishData(); showAutosaved();
+}
+
+// ── AI 목차 자동 분석 ─────────────────────────────────────────────────────
+async function autoAnalyzeToc() {
+  if (!editableBook) return;
+
+  // 전체 본문 수집
+  const allText = editableBook.chapters.map(ch => ch.body || ch.originalBody || '').join('\n\n');
+  if (allText.trim().length < 50) {
+    alert('분석할 본문 텍스트가 충분하지 않습니다.');
+    return;
+  }
+
+  const gemini = window.geminiClient;
+  if (!gemini || !gemini.getApiKey()) {
+    alert('Gemini API 키가 설정되지 않았습니다.\n설정 페이지에서 API 키를 먼저 입력해주세요.');
+    return;
+  }
+
+  if (!confirm('AI가 본문을 분석하여 목차를 자동 생성합니다.\n기존 목차 구성이 새 목차로 교체됩니다.\n\n진행하시겠습니까?')) return;
+
+  const btn = document.getElementById('btnAutoToc');
+  btn.disabled = true;
+  btn.textContent = '⏳ 분석 중...';
+  document.getElementById('tocAnalyzeProgress').style.display = '';
+  document.getElementById('tocList').style.display = 'none';
+  document.getElementById('tocEmpty').style.display = 'none';
+
+  try {
+    // Step 1: 본문에서 목차 항목 추출
+    document.getElementById('tocAnalyzeMsg').textContent = '🤖 AI가 본문 구조를 분석하고 있습니다...';
+    document.getElementById('tocAnalyzeDetail').textContent = `전체 ${allText.length.toLocaleString()}자 분석 중 (약 30초~1분 소요)`;
+
+    // 텍스트가 길면 앞부분 + 전체 구조 파악용으로 전송
+    const truncated = allText.length > 15000 ? allText.substring(0, 15000) + '\n\n...(이하 생략)' : allText;
+
+    const tocResult = await gemini.callAPI(
+      `다음은 번역된 책의 전체 본문입니다. 이 본문에서 개별 항목/처방/챕터/섹션을 모두 식별하여 목차를 만들어주세요.
+
+중요 규칙:
+- 각 처방, 약재, 조리법, 주제가 바뀌는 지점마다 하나의 목차 항목으로 분리하세요
+- 제목은 원문의 핵심 내용을 한국어로 간결하게 (10~30자)
+- 본문에서 해당 항목의 시작 텍스트(첫 20자)도 함께 알려주세요 (본문 분할에 사용)
+- 빠짐없이 모든 항목을 추출하세요
+
+반드시 다음 JSON 형식으로만 반환하세요:
+[
+  { "title": "목차 제목", "startText": "해당 항목이 시작되는 본문의 첫 20자" },
+  { "title": "목차 제목2", "startText": "..." }
+]
+
+본문:
+${truncated}`,
+      { temperature: 0.2, maxTokens: 8192 }
+    );
+
+    // JSON 파싱
+    let tocItems = [];
+    try {
+      const jsonMatch = tocResult.match(/\[[\s\S]*\]/);
+      if (jsonMatch) tocItems = JSON.parse(jsonMatch[0]);
+      else tocItems = JSON.parse(tocResult);
+    } catch (e) {
+      console.error('목차 JSON 파싱 실패:', e);
+      console.log('AI 응답:', tocResult);
+      alert('AI 응답을 파싱하지 못했습니다. 다시 시도해주세요.');
+      resetTocUI();
+      return;
+    }
+
+    if (!Array.isArray(tocItems) || tocItems.length === 0) {
+      alert('AI가 목차를 추출하지 못했습니다. 다시 시도해주세요.');
+      resetTocUI();
+      return;
+    }
+
+    // Step 2: 본문을 목차 기준으로 분할
+    document.getElementById('tocAnalyzeMsg').textContent = `✅ ${tocItems.length}개 항목 감지 — 본문 분할 중...`;
+
+    const newChapters = splitTextByToc(allText, tocItems);
+
+    // Step 3: editableBook에 적용
+    editableBook.chapters = newChapters;
+    savePublishData();
+
+    document.getElementById('tocAnalyzeMsg').textContent = `🎉 ${newChapters.length}개 챕터로 목차 생성 완료!`;
+    setTimeout(() => {
+      document.getElementById('tocAnalyzeProgress').style.display = 'none';
+      document.getElementById('tocList').style.display = '';
+      renderTocSection();
+      renderChapterNav();
+      renderPreview();
+    }, 1500);
+
+  } catch (err) {
+    console.error('AI 목차 분석 오류:', err);
+    alert('AI 목차 분석 실패: ' + err.message);
+    resetTocUI();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🤖 AI 목차 자동 분석';
+  }
+}
+
+function resetTocUI() {
+  document.getElementById('tocAnalyzeProgress').style.display = 'none';
+  document.getElementById('tocList').style.display = '';
+  renderTocSection();
+}
+
+/**
+ * 본문 텍스트를 목차 항목 기준으로 분할
+ */
+function splitTextByToc(fullText, tocItems) {
+  const chapters = [];
+
+  for (let i = 0; i < tocItems.length; i++) {
+    const item = tocItems[i];
+    const nextItem = tocItems[i + 1];
+
+    // startText로 본문에서 위치 찾기
+    let startIdx = -1;
+    if (item.startText) {
+      const searchText = item.startText.trim().substring(0, 15);
+      startIdx = fullText.indexOf(searchText);
+      // 못 찾으면 유사 검색 (앞 10자)
+      if (startIdx === -1 && searchText.length > 8) {
+        startIdx = fullText.indexOf(searchText.substring(0, 8));
+      }
+    }
+
+    let endIdx = fullText.length;
+    if (nextItem && nextItem.startText) {
+      const nextSearch = nextItem.startText.trim().substring(0, 15);
+      const nextPos = fullText.indexOf(nextSearch, startIdx > 0 ? startIdx + 1 : 0);
+      if (nextPos > 0) endIdx = nextPos;
+      else {
+        const nextPos2 = fullText.indexOf(nextSearch.substring(0, 8), startIdx > 0 ? startIdx + 1 : 0);
+        if (nextPos2 > 0) endIdx = nextPos2;
+      }
+    }
+
+    const body = startIdx >= 0
+      ? fullText.substring(startIdx, endIdx).trim()
+      : '';
+
+    chapters.push({
+      id: i,
+      title: item.title || `항목 ${i + 1}`,
+      body: body,
+      originalBody: body
+    });
+  }
+
+  // 매칭 안 된 챕터에 본문이 없으면, 균등 분할 폴백
+  const emptyCount = chapters.filter(c => !c.body).length;
+  if (emptyCount > chapters.length * 0.5) {
+    console.warn('startText 매칭 실패 비율 높음 — 균등 분할 폴백');
+    const chunkSize = Math.ceil(fullText.length / chapters.length);
+    chapters.forEach((ch, i) => {
+      if (!ch.body) {
+        ch.body = fullText.substring(i * chunkSize, (i + 1) * chunkSize).trim();
+        ch.originalBody = ch.body;
+      }
+    });
+  }
+
+  return chapters;
+}
+
+// ── SECTION 3: BODY EDITOR ────────────────────────────────────────────────
+function renderChapterNav() {
+  const nav = document.getElementById('chapterNav');
+  if (!editableBook) return;
+  nav.innerHTML = '';
+  editableBook.chapters.forEach((ch, i) => {
+    const div = document.createElement('div');
+    div.className = 'chapter-nav-item' + (i === currentChapterIdx ? ' active' : '');
+    div.textContent = `${i+1}. ${ch.title}`;
+    div.title = ch.title;
+    div.onclick = () => openChapter(i);
+    nav.appendChild(div);
+  });
+}
+
+function openChapter(idx) {
+  if (!editableBook || idx < 0 || idx >= editableBook.chapters.length) return;
+  // save current
+  if (currentChapterIdx >= 0 && currentChapterIdx < editableBook.chapters.length) saveChapterBody();
+
+  currentChapterIdx = idx;
+  const ch = editableBook.chapters[idx];
+
+  document.getElementById('editorEmpty').style.display = 'none';
+  const panel = document.getElementById('editorPanel');
+  panel.style.display = 'flex';
+
+  document.getElementById('editorChTitle').value = ch.title;
+  const body = document.getElementById('editorBody');
+  body.innerHTML = ch.body || '';
+
+  renderChapterNav();
+}
+
+function saveChapterTitle() {
+  if (currentChapterIdx < 0 || !editableBook) return;
+  editableBook.chapters[currentChapterIdx].title = document.getElementById('editorChTitle').value;
+  renderTocSection(); renderChapterNav();
+  showAutosaving();
+  clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(() => { savePublishData(); showAutosaved(); }, 800);
+}
+
+function saveChapterBody() {
+  if (currentChapterIdx < 0 || !editableBook) return;
+  const body = document.getElementById('editorBody');
+  if (body) editableBook.chapters[currentChapterIdx].body = body.innerHTML;
+  showAutosaving();
+  clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(() => { savePublishData(); showAutosaved(); }, 800);
+}
+
+function saveCurrentChapter() {
+  if (currentChapterIdx < 0 || !editableBook) {
+    alert('먼저 좌측에서 챕터를 선택해주세요.');
+    return;
+  }
+  // editorBody의 현재 내용을 데이터에 반영
+  const body = document.getElementById('editorBody');
+  if (body) {
+    editableBook.chapters[currentChapterIdx].body = body.innerHTML;
+  }
+  // 제목도 반영
+  const titleInput = document.getElementById('editorChTitle');
+  if (titleInput) {
+    editableBook.chapters[currentChapterIdx].title = titleInput.value;
+    renderTocSection();
+    renderChapterNav();
+  }
+  savePublishData();
+  const msg = document.getElementById('editorSaveMsg');
+  msg.textContent = '저장되었습니다 ✓';
+  msg.style.opacity = '1';
+  setTimeout(() => { msg.style.opacity = '0'; }, 2000);
+}
+
+function restoreOriginal() {
+  if (currentChapterIdx < 0 || !editableBook) return;
+  const ch = editableBook.chapters[currentChapterIdx];
+  if (!confirm(`"${ch.title}" 챕터의 내용을 번역 원본으로 복원하시겠습니까?`)) return;
+  ch.body = ch.originalBody || '';
+  document.getElementById('editorBody').innerHTML = ch.body;
+  savePublishData(); showAutosaved();
+}
+
+function execFmt(cmd, val) {
+  document.getElementById('editorBody').focus();
+  if (val) document.execCommand(cmd, false, val);
+  else document.execCommand(cmd, false, null);
+}
+
+// ── SECTION 4: PREVIEW ────────────────────────────────────────────────────
+let previewPages = [];
+
+function buildPreviewPages() {
+  if (!editableBook) return;
+  previewPages = [];
+
+  // Page 0: Cover
+  previewPages.push({ type: 'cover' });
+
+  // Page 1: Preface (if exists)
+  if (editableBook.preface && editableBook.preface.trim()) previewPages.push({ type: 'preface' });
+
+  // Page 2: TOC
+  previewPages.push({ type: 'toc' });
+
+  // Chapters
+  editableBook.chapters.forEach((ch, i) => {
+    previewPages.push({ type: 'chapter', idx: i });
+  });
+
+  // Afterword
+  if (editableBook.afterword && editableBook.afterword.trim()) previewPages.push({ type: 'afterword' });
+}
+
+function renderPreview() {
+  buildPreviewPages();
+  if (previewPageIdx >= previewPages.length) previewPageIdx = 0;
+  renderPreviewPage();
+}
+
+function refreshPreview() {
+  saveChapterBody();
+  renderPreview();
+}
+
+function renderPreviewPage() {
+  const page = document.getElementById('previewPage');
+  const font = document.getElementById('previewFont').value;
+  page.style.fontFamily = font;
+  page.style.fontSize = previewFontSize + 'px';
+
+  if (!previewPages.length) { page.innerHTML = '<p style="color:#999;text-align:center;padding:40px;">미리보기 데이터 없음</p>'; return; }
+  const pg = previewPages[previewPageIdx];
+  document.getElementById('previewPageLabel').textContent = `${previewPageIdx+1} / ${previewPages.length}`;
+
+  if (pg.type === 'cover') {
+    page.innerHTML = `
+      <div class="preview-cover">
+        <div class="preview-cover-title">${escHtml(editableBook.title || '제목 없음')}</div>
+        ${editableBook.subtitle ? `<div class="preview-cover-subtitle">${escHtml(editableBook.subtitle)}</div>` : ''}
+        <div class="preview-cover-author">
+          ${editableBook.author ? `저자: ${escHtml(editableBook.author)}` : ''}
+          ${editableBook.author && editableBook.translator ? '  /  ' : ''}
+          ${editableBook.translator ? `역자: ${escHtml(editableBook.translator)}` : ''}
+        </div>
+        ${editableBook.publisher ? `<div style="margin-top:12px;font-size:13px;color:#888;">${escHtml(editableBook.publisher)}</div>` : ''}
+        ${editableBook.publishDate ? `<div style="margin-top:4px;font-size:12px;color:#aaa;">${editableBook.publishDate}</div>` : ''}
+      </div>`;
+  } else if (pg.type === 'preface') {
+    page.innerHTML = `<h2 style="font-size:20px;font-weight:800;margin-bottom:20px;border-bottom:2px solid #1a1a2e;padding-bottom:10px;">머리말</h2><div class="preview-preface">${editableBook.preface.replace(/\n/g,'<br>')}</div>`;
+  } else if (pg.type === 'toc') {
+    const items = editableBook.chapters.map((ch, i) => `<div class="preview-toc-item"><span class="preview-toc-num">${i+1}.</span><span>${escHtml(ch.title)}</span></div>`).join('');
+    page.innerHTML = `<div class="preview-toc"><div class="preview-toc-title">목 차</div>${items}</div>`;
+  } else if (pg.type === 'chapter') {
+    const ch = editableBook.chapters[pg.idx];
+    page.innerHTML = `<div class="preview-chapter"><div class="preview-ch-title">${escHtml(ch.title)}</div><div class="preview-ch-body">${ch.body || '<span style="color:#ccc;">내용 없음</span>'}</div></div>`;
+  } else if (pg.type === 'afterword') {
+    page.innerHTML = `<h2 style="font-size:20px;font-weight:800;margin-bottom:20px;border-bottom:2px solid #1a1a2e;padding-bottom:10px;">맺음말</h2><div class="preview-preface">${editableBook.afterword.replace(/\n/g,'<br>')}</div>`;
+  }
+}
+
+function updatePreview() { renderPreviewPage(); }
+function prevPreviewPage() { if (previewPageIdx > 0) { previewPageIdx--; renderPreviewPage(); } }
+function nextPreviewPage() { if (previewPageIdx < previewPages.length-1) { previewPageIdx++; renderPreviewPage(); } }
+function changePreviewFontSize(delta) {
+  previewFontSize = Math.max(12, Math.min(22, previewFontSize + delta));
+  document.getElementById('previewFontSizeLabel').textContent = previewFontSize + 'px';
+  document.getElementById('previewPage').style.fontSize = previewFontSize + 'px';
+}
+
+// ── SECTION 5: EXPORT ─────────────────────────────────────────────────────
+function exportPDF() {
+  if (!editableBook) return;
+  const font = document.getElementById('previewFont').value;
+
+  const chaptersHtml = editableBook.chapters.map((ch, i) => `
+    <div class="chapter" style="page-break-before:always;">
+      <h2 style="font-size:1.5em;color:#1a1a2e;border-bottom:3px solid #e8b931;padding-bottom:10px;margin-bottom:1.2em;">${i+1}장. ${escHtml(ch.title)}</h2>
+      <div style="white-space:pre-wrap;word-break:break-word;">${ch.body || ''}</div>
+    </div>`).join('');
+
+  const tocHtml = editableBook.chapters.map((ch, i) =>
+    `<div style="padding:4px 0;font-size:14px;display:flex;gap:8px;"><span style="color:#999;min-width:30px;">${i+1}.</span><span>${escHtml(ch.title)}</span></div>`
+  ).join('');
+
+  const html = `<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>${escHtml(editableBook.title)}</title>
+<style>
+  @page { size: A4; margin: 25mm 20mm; }
+  body { font-family:${font}; max-width:100%; margin:0; padding:0; line-height:1.9; color:#222; font-size:${previewFontSize}px; }
+  .cover { text-align:center; padding:120px 40px 80px; page-break-after:always; }
+  .cover h1 { font-size:2.4em; color:#1a1a2e; margin-bottom:0.3em; line-height:1.3; }
+  .cover .subtitle { color:#666; font-size:1.2em; margin-bottom:2em; }
+  .cover .meta { color:#999; font-size:0.95em; }
+  .toc-page { page-break-after:always; padding:40px 0; }
+  .toc-page h2 { font-size:1.4em; color:#1a1a2e; border-bottom:2px solid #1a1a2e; padding-bottom:8px; margin-bottom:16px; }
+  .preface { background:#f8f8f8; padding:20px; border-radius:8px; font-style:italic; color:#555; margin-bottom:2em; page-break-after:always; }
+  .preface h2 { font-style:normal; margin-bottom:12px; }
+  @media print {
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+  <!-- 표지 -->
+  <div class="cover">
+    <h1>${escHtml(editableBook.title)}</h1>
+    ${editableBook.subtitle ? `<div class="subtitle">${escHtml(editableBook.subtitle)}</div>` : '<div style="margin-bottom:2em;"></div>'}
+    <div class="meta">
+      ${editableBook.author ? `저자: ${escHtml(editableBook.author)}` : ''}
+      ${editableBook.translator ? ` / 역자: ${escHtml(editableBook.translator)}` : ''}
+      ${editableBook.publisher ? `<br>${escHtml(editableBook.publisher)}` : ''}
+      ${editableBook.publishDate ? ` | ${editableBook.publishDate}` : ''}
+    </div>
+  </div>
+
+  ${editableBook.preface ? `<div class="preface"><h2>머리말</h2>${editableBook.preface.replace(/\n/g,'<br>')}</div>` : ''}
+
+  <!-- 목차 -->
+  <div class="toc-page">
+    <h2>목 차</h2>
+    ${tocHtml}
+  </div>
+
+  <!-- 본문 -->
+  ${chaptersHtml}
+
+  ${editableBook.afterword ? `<div class="chapter" style="page-break-before:always;"><h2 style="font-size:1.5em;color:#1a1a2e;border-bottom:3px solid #e8b931;padding-bottom:10px;margin-bottom:1.2em;">맺음말</h2><div style="white-space:pre-wrap;">${editableBook.afterword.replace(/\n/g,'<br>')}</div></div>` : ''}
+</body>
+</html>`;
+
+  // 새 창에서 열고 인쇄 대화상자 실행
+  const printWindow = window.open('', '_blank');
+  printWindow.document.write(html);
+  printWindow.document.close();
+
+  // 로드 완료 후 인쇄
+  printWindow.onload = function() {
+    setTimeout(() => {
+      printWindow.print();
+    }, 500);
+  };
+  // onload가 안 먹을 경우 폴백
+  setTimeout(() => {
+    if (!printWindow.closed) {
+      printWindow.print();
+    }
+  }, 2000);
+}
+
+function exportMD() {
+  if (!editableBook) return;
+  let md = `# ${editableBook.title}\n`;
+  if (editableBook.subtitle) md += `## ${editableBook.subtitle}\n`;
+  if (editableBook.author) md += `\n저자: ${editableBook.author}`;
+  if (editableBook.translator) md += `  /  역자: ${editableBook.translator}`;
+  md += '\n\n---\n\n';
+  if (editableBook.preface) md += `## 머리말\n\n${editableBook.preface}\n\n---\n\n`;
+  md += `## 목차\n\n`;
+  editableBook.chapters.forEach((ch, i) => { md += `${i+1}. ${ch.title}\n`; });
+  md += '\n---\n\n';
+  editableBook.chapters.forEach((ch, i) => {
+    md += `## ${i+1}장. ${ch.title}\n\n${stripHtml(ch.body)}\n\n---\n\n`;
+  });
+  if (editableBook.afterword) md += `## 맺음말\n\n${editableBook.afterword}\n`;
+  downloadFile(editableBook.title + '.md', md, 'text/markdown');
+}
+
+function exportHTML() {
+  if (!editableBook) return;
+  const font = document.getElementById('previewFont').value;
+  const chaptersHtml = editableBook.chapters.map((ch, i) => `
+    <div class="chapter">
+      <h2 class="ch-title">${i+1}장. ${escHtml(ch.title)}</h2>
+      <div class="ch-body">${ch.body || ''}</div>
+    </div>`).join('\n<hr>\n');
+  const html = `<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>${escHtml(editableBook.title)}</title>
+<style>
+  body { font-family:${font}; max-width:800px; margin:60px auto; padding:0 32px; line-height:1.9; color:#222; font-size:${previewFontSize}px; }
+  h1 { font-size:2.2em; color:#1a1a2e; text-align:center; margin-bottom:0.3em; }
+  .subtitle { text-align:center; color:#666; font-size:1.1em; margin-bottom:1em; }
+  .meta { text-align:center; color:#999; font-size:0.9em; margin-bottom:3em; }
+  .preface { background:#f8f8f8; padding:20px; border-radius:8px; font-style:italic; color:#555; margin-bottom:2em; }
+  .toc { margin-bottom:3em; }
+  .toc h2 { font-size:1.4em; color:#1a1a2e; border-bottom:2px solid #1a1a2e; padding-bottom:8px; }
+  .toc ol { padding-left:1.5em; }
+  .toc li { padding:4px 0; }
+  .chapter { margin-bottom:4em; }
+  .ch-title { font-size:1.6em; color:#1a1a2e; border-bottom:3px solid #e8b931; padding-bottom:10px; margin-bottom:1.2em; }
+  .ch-body { white-space:pre-wrap; }
+  hr { border:none; border-top:1px solid #eee; margin:3em 0; }
+</style>
+</head>
+<body>
+  <h1>${escHtml(editableBook.title)}</h1>
+  ${editableBook.subtitle ? `<div class="subtitle">${escHtml(editableBook.subtitle)}</div>` : ''}
+  <div class="meta">
+    ${editableBook.author ? `저자: ${escHtml(editableBook.author)}` : ''}
+    ${editableBook.translator ? ` / 역자: ${escHtml(editableBook.translator)}` : ''}
+    ${editableBook.publisher ? ` | ${escHtml(editableBook.publisher)}` : ''}
+  </div>
+  ${editableBook.preface ? `<div class="preface">${editableBook.preface.replace(/\n/g,'<br>')}</div>` : ''}
+  <div class="toc">
+    <h2>목 차</h2>
+    <ol>${editableBook.chapters.map(ch=>`<li>${escHtml(ch.title)}</li>`).join('')}</ol>
+  </div>
+  <hr>
+  ${chaptersHtml}
+  ${editableBook.afterword ? `<hr><h2>맺음말</h2><div class="preface">${editableBook.afterword.replace(/\n/g,'<br>')}</div>` : ''}
+</body>
+</html>`;
+  downloadFile(editableBook.title + '.html', html, 'text/html');
+}
+
+function exportTXT() {
+  if (!editableBook) return;
+  let txt = `${editableBook.title}\n`;
+  if (editableBook.subtitle) txt += `${editableBook.subtitle}\n`;
+  if (editableBook.author) txt += `저자: ${editableBook.author}\n`;
+  if (editableBook.translator) txt += `역자: ${editableBook.translator}\n`;
+  txt += '\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+  if (editableBook.preface) txt += `【머리말】\n\n${editableBook.preface}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
+  txt += '【목차】\n\n';
+  editableBook.chapters.forEach((ch, i) => { txt += `  ${i+1}. ${ch.title}\n`; });
+  txt += '\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+  editableBook.chapters.forEach((ch, i) => {
+    txt += `【${i+1}장. ${ch.title}】\n\n${stripHtml(ch.body)}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
+  });
+  if (editableBook.afterword) txt += `【맺음말】\n\n${editableBook.afterword}\n`;
+  downloadFile(editableBook.title + '.txt', txt, 'text/plain');
+}
+
+function downloadFile(name, content, mime) {
+  const blob = new Blob([content], { type: mime + ';charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ── UTILITIES ─────────────────────────────────────────────────────────────
+function escHtml(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function stripHtml(html) {
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html || '';
+  return tmp.textContent || tmp.innerText || '';
+}
+
+function scrollToSection(name) {
+  const el = document.getElementById('section-' + name);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // update sub-link active
+  document.querySelectorAll('.sub-link').forEach(a => a.classList.remove('active'));
+  const clicked = document.querySelector(`.sub-link[onclick*="'${name}'"]`);
+  if (clicked) clicked.classList.add('active');
+}
+
+// ── SIDEBAR MOBILE ────────────────────────────────────────────────────────
+function toggleSidebar() {
+  const s = document.getElementById('sidebar');
+  const o = document.getElementById('sidebarOverlay');
+  s.classList.toggle('open');
+  o.style.display = s.classList.contains('open') ? 'block' : 'none';
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').style.display = 'none';
+}
+
+// ── RUN ───────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', init);
+</script>
+
+<script src="../js/gemini-client.js"></script>
+<script src="../js/chatbot-widget.js"></script>
+</body>
+</html>

@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>매뉴얼 - ReBook AI</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --navy: #1a1a2e; --sub-navy: #16213e; --gold: #e8b931;
+      --light-gold: #f5d76e; --white: #ffffff; --light-gray: #f0f0f0;
+      --sidebar-w: 240px; --header-h: 64px;
+    }
+    body { font-family: 'Segoe UI','Apple SD Gothic Neo',sans-serif; background: var(--light-gray); color: #333; }
+
+    /* HEADER */
+    header {
+      position: fixed; top: 0; left: 0; right: 0; height: var(--header-h);
+      background: var(--navy); border-bottom: 1px solid rgba(232,185,49,0.2);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; z-index: 1000;
+    }
+    .header-logo { display: flex; align-items: center; gap: 10px; }
+    .header-logo a { color: var(--gold); font-size: 1.2rem; font-weight: 700; text-decoration: none; }
+    .header-logo .sep { color: rgba(255,255,255,0.3); margin: 0 6px; }
+    .header-logo .page-name { color: rgba(255,255,255,0.85); font-size: 1rem; font-weight: 600; }
+    .header-back {
+      color: rgba(255,255,255,0.9); text-decoration: none; font-size: 0.88rem;
+      display: flex; align-items: center; gap: 6px; padding: 7px 14px;
+      border: 1px solid rgba(255,255,255,0.2); border-radius: 6px;
+      transition: all 0.2s;
+    }
+    .header-back:hover { color: var(--gold); border-color: var(--gold); }
+    .hamburger-sidebar {
+      display: none; flex-direction: column; gap: 5px;
+      cursor: pointer; padding: 4px; margin-left: 12px;
+    }
+    .hamburger-sidebar span { display: block; width: 22px; height: 2px; background: var(--white); border-radius: 2px; }
+
+    /* LAYOUT */
+    .layout {
+      display: flex; min-height: 100vh;
+      padding-top: var(--header-h);
+    }
+
+    /* SIDEBAR */
+    aside {
+      width: var(--sidebar-w); flex-shrink: 0;
+      background: var(--sub-navy); position: fixed;
+      top: var(--header-h); bottom: 0; left: 0;
+      overflow-y: auto; transition: transform 0.3s;
+      z-index: 500; padding: 20px 0;
+    }
+    .sidebar-section { margin-bottom: 6px; }
+    .sidebar-label {
+      font-size: 0.7rem; font-weight: 700; color: rgba(255,255,255,0.7);
+      letter-spacing: 1.5px; text-transform: uppercase;
+      padding: 0 20px 8px; margin-top: 12px;
+    }
+    .sidebar-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 20px; color: rgba(255,255,255,0.9);
+      text-decoration: none; font-size: 0.9rem;
+      transition: all 0.2s; border-left: 3px solid transparent;
+    }
+    .sidebar-item:hover { color: var(--white); background: rgba(255,255,255,0.06); }
+    .sidebar-item.active {
+      color: var(--gold); background: rgba(232,185,49,0.1);
+      border-left-color: var(--gold);
+    }
+    .sidebar-icon { font-size: 1rem; width: 20px; text-align: center; }
+    aside.hidden { transform: translateX(-100%); }
+
+    /* MAIN */
+    main {
+      margin-left: var(--sidebar-w); flex: 1;
+      padding: 32px 40px; max-width: calc(100% - var(--sidebar-w));
+    }
+
+    /* PAGE TITLE */
+    .page-title {
+      font-size: 1.8rem; font-weight: 800; color: var(--navy);
+      margin-bottom: 8px; display: flex; align-items: center; gap: 10px;
+    }
+    .page-subtitle { color: #444; font-size: 0.95rem; margin-bottom: 32px; }
+
+    /* SECTION */
+    .manual-section {
+      background: var(--white); border-radius: 14px;
+      padding: 32px; margin-bottom: 24px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      border: 1.5px solid rgba(232,185,49,0.15);
+      scroll-margin-top: 80px;
+    }
+    .manual-section h2 {
+      font-size: 1.3rem; font-weight: 700; color: var(--navy);
+      margin-bottom: 20px; padding-bottom: 14px;
+      border-bottom: 2px solid var(--light-gray);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .manual-section h3 {
+      font-size: 1.05rem; font-weight: 700; color: var(--navy);
+      margin: 24px 0 12px;
+    }
+    .manual-section p { color: #555; line-height: 1.8; font-size: 0.93rem; margin-bottom: 12px; }
+    .manual-section ul { padding-left: 20px; margin-bottom: 14px; }
+    .manual-section ul li { color: #555; line-height: 1.8; font-size: 0.93rem; margin-bottom: 4px; }
+
+    /* SCREENSHOT PLACEHOLDER */
+    .screenshot {
+      background: #e8e8f0; border: 2px dashed #c0c0d0;
+      border-radius: 10px; padding: 40px;
+      text-align: center; color: #999; font-size: 0.88rem;
+      margin: 20px 0; display: flex; flex-direction: column;
+      align-items: center; gap: 8px;
+    }
+    .screenshot .icon { font-size: 2rem; }
+
+    /* INFO BOX */
+    .info-box {
+      background: rgba(232,185,49,0.08); border-left: 4px solid var(--gold);
+      border-radius: 0 8px 8px 0; padding: 14px 18px; margin: 16px 0;
+    }
+    .info-box p { margin: 0; font-size: 0.88rem; color: #555; }
+    .info-box strong { color: var(--navy); }
+    .tip-box {
+      background: rgba(26,26,46,0.04); border-left: 4px solid var(--navy);
+      border-radius: 0 8px 8px 0; padding: 14px 18px; margin: 16px 0;
+    }
+    .tip-box p { margin: 0; font-size: 0.88rem; color: #555; }
+
+    /* STEP LIST */
+    .step-list { counter-reset: step; list-style: none; padding: 0; }
+    .step-list li {
+      counter-increment: step;
+      display: flex; gap: 14px; margin-bottom: 14px; align-items: flex-start;
+    }
+    .step-list li::before {
+      content: counter(step); min-width: 28px; height: 28px;
+      background: var(--gold); color: var(--navy);
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 0.8rem; font-weight: 800; flex-shrink: 0; margin-top: 1px;
+    }
+    .step-list li span { color: #555; line-height: 1.7; font-size: 0.93rem; }
+
+    /* FILE TYPE GRID */
+    .file-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin: 16px 0; }
+    .file-chip {
+      background: var(--light-gray); border-radius: 8px;
+      padding: 12px 16px; text-align: center;
+      font-weight: 700; font-size: 0.9rem; color: var(--navy);
+    }
+    .file-chip span { display: block; font-size: 0.75rem; font-weight: 400; color: #888; margin-top: 2px; }
+
+    /* FAQ ACCORDION */
+    .faq-item {
+      border: 1px solid #e0e0ec; border-radius: 10px; margin-bottom: 10px; overflow: hidden;
+    }
+    .faq-question {
+      padding: 16px 20px; background: var(--white); cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center;
+      font-weight: 600; font-size: 0.93rem; color: var(--navy);
+      transition: background 0.2s; user-select: none;
+    }
+    .faq-question:hover { background: var(--light-gray); }
+    .faq-question.open { background: rgba(232,185,49,0.08); color: var(--navy); }
+    .faq-arrow { transition: transform 0.3s; font-size: 0.8rem; color: var(--gold); }
+    .faq-question.open .faq-arrow { transform: rotate(180deg); }
+    .faq-answer {
+      max-height: 0; overflow: hidden; transition: max-height 0.35s ease, padding 0.35s;
+      padding: 0 20px; background: var(--white);
+      font-size: 0.9rem; color: #555; line-height: 1.8;
+    }
+    .faq-answer.open { max-height: 300px; padding: 16px 20px; }
+
+    /* TABLE */
+    table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.88rem; }
+    th { background: var(--navy); color: var(--white); padding: 10px 14px; text-align: left; }
+    td { padding: 10px 14px; border-bottom: 1px solid #e8e8f0; color: #555; }
+    tr:nth-child(even) td { background: #fafafa; }
+
+    /* NAV TOC */
+    .toc {
+      background: rgba(232,185,49,0.06); border: 1px solid rgba(232,185,49,0.2);
+      border-radius: 10px; padding: 20px 24px; margin-bottom: 28px;
+    }
+    .toc h3 { font-size: 0.9rem; color: var(--navy); margin-bottom: 12px; font-weight: 700; }
+    .toc ol { padding-left: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 20px; }
+    .toc ol li a { color: var(--sub-navy); text-decoration: none; font-size: 0.85rem; transition: color 0.2s; }
+    .toc ol li a:hover { color: var(--gold); }
+
+    /* RESPONSIVE */
+    @media (max-width: 768px) {
+      .hamburger-sidebar { display: flex; }
+      aside { transform: translateX(-100%); }
+      aside.open { transform: translateX(0); }
+      main { margin-left: 0; max-width: 100%; padding: 24px 20px; }
+      .file-grid { grid-template-columns: repeat(2,1fr); }
+      .toc ol { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-logo">
+    <a href="../index.html" style="display:flex;align-items:center;gap:8px;text-decoration:none;"><img src="../assets/logo-rebook-ai.jpg" alt="ReBook AI" style="height:32px;border-radius:4px;"></a>
+    <span class="sep">›</span>
+    <span class="page-name">매뉴얼</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <a href="../index.html" class="header-back">← 메인으로</a>
+    <div class="hamburger-sidebar" id="sidebarToggle" onclick="toggleSidebar()">
+      <span></span><span></span><span></span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <aside id="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">메인</div>
+      <a href="dashboard.html" class="sidebar-item"><span class="sidebar-icon">📊</span>대시보드</a>
+      <a href="library.html" class="sidebar-item"><span class="sidebar-icon">📖</span>내 서재</a>
+      <a href="settings.html" class="sidebar-item"><span class="sidebar-icon">⚙️</span>설정</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">번역</div>
+      <a href="upload.html" class="sidebar-item"><span class="sidebar-icon">⬆️</span>책 업로드</a>
+      <a href="progress.html" class="sidebar-item"><span class="sidebar-icon">🔄</span>번역 진행 상태</a>
+      <a href="result.html" class="sidebar-item"><span class="sidebar-icon">📋</span>번역 결과</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">콘텐츠 확장</div>
+      <a href="ai-content.html" class="sidebar-item"><span class="sidebar-icon">🤖</span>AI 확장 콘텐츠</a>
+      <a href="summary-studio.html" class="sidebar-item"><span class="sidebar-icon">🎨</span>요약 스튜디오</a>
+      <a href="gallery.html" class="sidebar-item"><span class="sidebar-icon">🖼️</span>이미지 갤러리</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">출판</div>
+      <a href="publish-edit.html" class="sidebar-item"><span class="sidebar-icon">📰</span>출판편집</a>
+      <a href="publish.html" class="sidebar-item"><span class="sidebar-icon">📤</span>공유/출판</a>
+      <a href="notes.html" class="sidebar-item"><span class="sidebar-icon">📝</span>지식 노트</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">도움말</div>
+      <a href="manual.html" class="sidebar-item active"><span class="sidebar-icon">📚</span>매뉴얼</a>
+      <a href="architecture.html" class="sidebar-item"><span class="sidebar-icon">🏗️</span>구조도</a>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main>
+    <h1 class="page-title">📚 ReBook AI 매뉴얼</h1>
+    <p class="page-subtitle">플랫폼의 모든 기능을 빠르게 익혀보세요.</p>
+
+    <!-- TOC -->
+    <nav class="toc">
+      <h3>📋 목차</h3>
+      <ol>
+        <li><a href="#start">시작하기</a></li>
+        <li><a href="#upload">파일 업로드</a></li>
+        <li><a href="#translate">번역 설정</a></li>
+        <li><a href="#result">결과 보기</a></li>
+        <li><a href="#ai">AI 확장 기능</a></li>
+        <li><a href="#gallery">이미지 갤러리</a></li>
+        <li><a href="#notes">지식 노트</a></li>
+        <li><a href="#faq">FAQ</a></li>
+      </ol>
+    </nav>
+
+    <!-- SECTION 1 -->
+    <div class="manual-section" id="start">
+      <h2>🚀 시작하기</h2>
+      <h3>플랫폼 소개</h3>
+      <p>ReBook AI는 외국어 원서를 한국어 AI 콘텐츠로 변환하는 전문 플랫폼입니다. Gemini AI 기반의 문맥 번역부터 자동 요약, AI 이미지 생성, 지식 노트까지 원스톱으로 제공합니다.</p>
+      <div class="info-box">
+        <p><strong>✨ 핵심 가치:</strong> 단순 번역이 아닌 학습·출판 가능한 완성 콘텐츠를 만들어드립니다.</p>
+      </div>
+      <h3>가입 방법</h3>
+      <ol class="step-list">
+        <li><span>메인 페이지 우측 상단 <strong>"무료로 시작하기"</strong> 버튼 클릭</span></li>
+        <li><span>이메일 주소 및 비밀번호 입력 후 회원가입</span></li>
+        <li><span>이메일 인증 링크 클릭 (24시간 유효)</span></li>
+        <li><span>프로필 설정 (이름, 주요 사용 언어 선택)</span></li>
+        <li><span>대시보드로 이동하여 첫 번째 책 업로드 시작!</span></li>
+      </ol>
+      <div class="screenshot">
+        <div class="icon">🖥️</div>
+        <div>회원가입 화면 스크린샷</div>
+      </div>
+    </div>
+
+    <!-- SECTION 2 -->
+    <div class="manual-section" id="upload">
+      <h2>⬆️ 파일 업로드</h2>
+      <h3>지원 파일 형식</h3>
+      <div class="file-grid">
+        <div class="file-chip">PDF<span>최대 100MB</span></div>
+        <div class="file-chip">EPUB<span>최대 50MB</span></div>
+        <div class="file-chip">DOCX<span>최대 30MB</span></div>
+        <div class="file-chip">TXT<span>최대 10MB</span></div>
+        <div class="file-chip">MOBI<span>최대 50MB</span></div>
+        <div class="file-chip">HTML<span>최대 20MB</span></div>
+      </div>
+      <h3>업로드 방법</h3>
+      <ol class="step-list">
+        <li><span>사이드바의 <strong>"책 업로드"</strong> 메뉴 또는 대시보드 빠른 작업 클릭</span></li>
+        <li><span>파일을 업로드 영역으로 드래그 앤 드롭하거나 <strong>"파일 선택"</strong> 버튼 클릭</span></li>
+        <li><span>책 제목, 원어 언어, 저자명 입력 (자동 감지 지원)</span></li>
+        <li><span>번역 대상 언어 선택 (기본값: 한국어)</span></li>
+        <li><span><strong>"번역 시작"</strong> 클릭 — 분량에 따라 5~30분 소요</span></li>
+      </ol>
+      <div class="tip-box">
+        <p>💡 <strong>Tip:</strong> 스캔된 PDF는 OCR 처리 시간이 추가로 필요합니다. 텍스트 기반 PDF를 사용하면 더 빠르고 정확합니다.</p>
+      </div>
+      <div class="screenshot">
+        <div class="icon">⬆️</div>
+        <div>파일 업로드 화면 스크린샷</div>
+      </div>
+    </div>
+
+    <!-- SECTION 3 -->
+    <div class="manual-section" id="translate">
+      <h2>🔧 번역 설정</h2>
+      <h3>언어 선택</h3>
+      <p>현재 50개 이상의 언어에서 한국어로의 번역을 지원합니다. 업로드 시 원어를 자동 감지하지만 정확도를 위해 수동으로 지정할 수 있습니다.</p>
+      <h3>번역 스타일</h3>
+      <table>
+        <thead><tr><th>스타일</th><th>설명</th><th>권장 용도</th></tr></thead>
+        <tbody>
+          <tr><td><strong>자연스러운</strong></td><td>한국 독자에게 익숙한 표현 사용</td><td>일반 독서, 자기계발서</td></tr>
+          <tr><td><strong>직역</strong></td><td>원문에 최대한 충실한 번역</td><td>학술, 법률, 기술 문서</td></tr>
+          <tr><td><strong>의역</strong></td><td>의미 전달 중심의 자유로운 번역</td><td>소설, 에세이</td></tr>
+          <tr><td><strong>교육용</strong></td><td>쉬운 어휘 + 설명 추가</td><td>학습 교재</td></tr>
+        </tbody>
+      </table>
+      <h3>용어 사전</h3>
+      <p>전문 용어나 고유명사의 번역어를 직접 지정할 수 있습니다. 설정 → 용어 사전에서 CSV 파일로 일괄 업로드도 가능합니다.</p>
+      <div class="screenshot">
+        <div class="icon">🔧</div>
+        <div>번역 설정 화면 스크린샷</div>
+      </div>
+    </div>
+
+    <!-- SECTION 4 -->
+    <div class="manual-section" id="result">
+      <h2>📋 결과 보기</h2>
+      <h3>3-Panel 뷰어</h3>
+      <p>번역 결과는 3개 패널로 구성된 뷰어에서 확인할 수 있습니다:</p>
+      <ul>
+        <li><strong>좌측 패널:</strong> 챕터 목록 및 네비게이션</li>
+        <li><strong>중앙 패널:</strong> 원문(위) / 번역문(아래) 대조 보기</li>
+        <li><strong>우측 패널:</strong> AI 분석 (요약, 키워드, 개념 설명)</li>
+      </ul>
+      <div class="info-box">
+        <p><strong>📌 번역 수정:</strong> 번역문 영역을 직접 클릭하여 편집할 수 있습니다. 수정 사항은 자동 저장됩니다.</p>
+      </div>
+      <h3>원문/번역 비교</h3>
+      <p>상단 토글 버튼으로 "원문만 보기", "번역만 보기", "대조 보기" 3가지 모드를 전환할 수 있습니다. 특정 단락을 선택하면 해당 원문과 번역을 하이라이트로 연결합니다.</p>
+      <div class="screenshot">
+        <div class="icon">📋</div>
+        <div>3-Panel 뷰어 스크린샷</div>
+      </div>
+    </div>
+
+    <!-- SECTION 5 -->
+    <div class="manual-section" id="ai">
+      <h2>🤖 AI 확장 기능</h2>
+      <p>번역 완료 후 AI 확장 탭에서 다음 기능을 사용할 수 있습니다:</p>
+      <h3>📝 요약 생성</h3>
+      <p>챕터별로 핵심 내용을 3~5문장으로 자동 요약합니다. 요약 길이와 스타일을 조정할 수 있습니다.</p>
+      <h3>💡 개념 설명</h3>
+      <p>텍스트에서 전문 용어, 인물, 배경 지식이 필요한 개념을 자동 감지하여 쉬운 설명을 생성합니다.</p>
+      <h3>❓ 학습 질문</h3>
+      <p>챕터 내용 기반으로 이해도 확인 질문과 토론 주제를 생성합니다. 객관식/서술형 형식 선택 가능합니다.</p>
+      <h3>🖼️ 이미지 생성</h3>
+      <p>챕터 내용을 바탕으로 개념도, 다이어그램, 일러스트를 자동 생성합니다. Pro 플랜 이상에서 이용 가능합니다.</p>
+      <div class="screenshot">
+        <div class="icon">🤖</div>
+        <div>AI 확장 기능 화면 스크린샷</div>
+      </div>
+    </div>
+
+    <!-- SECTION 6 -->
+    <div class="manual-section" id="gallery">
+      <h2>🖼️ 이미지 갤러리</h2>
+      <h3>이미지 유형</h3>
+      <ul>
+        <li><strong>개념도:</strong> 핵심 개념의 시각적 표현</li>
+        <li><strong>다이어그램:</strong> 프로세스 및 관계도</li>
+        <li><strong>인포그래픽:</strong> 통계 및 데이터 시각화</li>
+        <li><strong>일러스트:</strong> 챕터 분위기를 표현한 삽화</li>
+      </ul>
+      <h3>재생성 및 수정</h3>
+      <p>이미지 카드 우측 상단의 새로고침(🔄) 아이콘을 클릭하면 같은 프롬프트로 새로운 이미지를 생성합니다. 연필(✏️) 아이콘으로 프롬프트를 수정하여 원하는 스타일로 조정할 수 있습니다.</p>
+      <h3>다운로드</h3>
+      <p>PNG(고화질), JPG(압축), SVG(벡터) 형식으로 다운로드 가능합니다. "전체 다운로드" 버튼으로 ZIP 파일로 한 번에 받을 수 있습니다.</p>
+      <div class="screenshot">
+        <div class="icon">🖼️</div>
+        <div>이미지 갤러리 화면 스크린샷</div>
+      </div>
+    </div>
+
+    <!-- SECTION 7 -->
+    <div class="manual-section" id="notes">
+      <h2>📝 지식 노트</h2>
+      <h3>메모 작성</h3>
+      <p>번역 결과 뷰어에서 텍스트를 드래그하면 하이라이트 및 메모 추가 버튼이 나타납니다. 메모는 해당 원문/번역 위치에 고정되어 표시됩니다.</p>
+      <h3>태그 시스템</h3>
+      <p>각 노트에 태그(#중요, #복습, #인용 등)를 추가하여 나중에 쉽게 검색할 수 있습니다. 커스텀 태그도 자유롭게 생성 가능합니다.</p>
+      <h3>하이라이트</h3>
+      <p>노란색, 초록색, 분홍색 3가지 하이라이트 색상을 선택할 수 있습니다. 하이라이트된 구절은 지식 노트 페이지에서 책별로 모아볼 수 있습니다.</p>
+      <div class="tip-box">
+        <p>💡 <strong>Tip:</strong> 노트를 CSV 또는 Notion 형식으로 내보내기가 가능합니다. 설정 → 내보내기에서 확인하세요.</p>
+      </div>
+      <div class="screenshot">
+        <div class="icon">📝</div>
+        <div>지식 노트 화면 스크린샷</div>
+      </div>
+    </div>
+
+    <!-- SECTION 8: FAQ -->
+    <div class="manual-section" id="faq">
+      <h2>❓ 자주 묻는 질문 (FAQ)</h2>
+
+      <div class="faq-item">
+        <div class="faq-question" onclick="toggleFaq(this)">
+          번역에 얼마나 걸리나요?
+          <span class="faq-arrow">▼</span>
+        </div>
+        <div class="faq-answer">
+          분량에 따라 다르지만, 일반 소설 기준(300페이지) 10~20분 정도 소요됩니다. 대용량 학술서나 OCR이 필요한 스캔 PDF는 최대 1시간까지 걸릴 수 있습니다. 진행 상황은 대시보드에서 실시간 확인 가능합니다.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-question" onclick="toggleFaq(this)">
+          번역 품질이 부족하면 어떻게 하나요?
+          <span class="faq-arrow">▼</span>
+        </div>
+        <div class="faq-answer">
+          번역 결과 뷰어에서 직접 수정할 수 있습니다. 특정 단락 전체를 재번역하는 "단락 재번역" 기능도 있습니다. 용어 사전을 활용하면 전문 용어의 번역 일관성을 높일 수 있습니다.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-question" onclick="toggleFaq(this)">
+          원본 파일이 삭제되나요?
+          <span class="faq-arrow">▼</span>
+        </div>
+        <div class="faq-answer">
+          아닙니다. 원본 파일은 보안 서버에 암호화되어 저장됩니다. Basic 플랜은 6개월, Pro/Enterprise는 무제한 보관됩니다. 언제든지 다시 다운로드하거나 재번역할 수 있습니다.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-question" onclick="toggleFaq(this)">
+          저작권 문제가 있나요?
+          <span class="faq-arrow">▼</span>
+        </div>
+        <div class="faq-answer">
+          ReBook AI는 번역 도구를 제공할 뿐이며, 번역된 콘텐츠의 저작권 책임은 사용자에게 있습니다. 상업적 출판 목적으로 사용 시 원저자/출판사의 허가를 받으시기 바랍니다. 개인 학습 목적의 번역은 저작권법 상 허용됩니다.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-question" onclick="toggleFaq(this)">
+          팀원과 공유하는 방법은?
+          <span class="faq-arrow">▼</span>
+        </div>
+        <div class="faq-answer">
+          번역 결과 페이지 우측 상단의 "공유" 버튼을 클릭하면 링크 공유, 이메일 초대, 팀 워크스페이스 추가 옵션이 나타납니다. Pro 플랜은 최대 5명, Enterprise는 무제한 팀원을 초대할 수 있습니다.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-question" onclick="toggleFaq(this)">
+          어떤 AI 모델을 사용하나요?
+          <span class="faq-arrow">▼</span>
+        </div>
+        <div class="faq-answer">
+          번역 및 콘텐츠 확장에는 Google Gemini Pro를 사용합니다. 이미지 생성은 Imagen 3 모델을 활용합니다. 지속적으로 최신 모델로 업데이트됩니다.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-question" onclick="toggleFaq(this)">
+          결제 취소 및 환불은 어떻게 하나요?
+          <span class="faq-arrow">▼</span>
+        </div>
+        <div class="faq-answer">
+          설정 → 요금제에서 언제든지 구독을 취소할 수 있습니다. 취소 시 현재 결제 기간 종료까지 서비스를 이용할 수 있습니다. 환불은 결제일로부터 7일 이내에 고객지원으로 요청하면 처리됩니다.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-question" onclick="toggleFaq(this)">
+          오프라인에서도 사용 가능한가요?
+          <span class="faq-arrow">▼</span>
+        </div>
+        <div class="faq-answer">
+          번역 및 AI 기능은 인터넷 연결이 필요합니다. 단, 완료된 번역 결과는 PDF/EPUB로 다운로드하여 오프라인에서 읽을 수 있습니다. PWA 오프라인 지원은 향후 업데이트에서 제공될 예정입니다.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-question" onclick="toggleFaq(this)">
+          모바일에서도 이용할 수 있나요?
+          <span class="faq-arrow">▼</span>
+        </div>
+        <div class="faq-answer">
+          네, 모바일 브라우저에서 완전히 이용 가능합니다. 반응형 디자인으로 스마트폰과 태블릿에 최적화되어 있습니다. iOS/Android 전용 앱은 2026년 하반기 출시 예정입니다.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-question" onclick="toggleFaq(this)">
+          API 연동이 가능한가요?
+          <span class="faq-arrow">▼</span>
+        </div>
+        <div class="faq-answer">
+          Enterprise 플랜에서 REST API 접근이 가능합니다. Webhook 지원으로 번역 완료 시 자동 알림을 받을 수 있습니다. API 문서는 개발자 포털(developers.aibookstudio.kr)에서 확인 가능합니다.
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+  }
+  function toggleFaq(el) {
+    const answer = el.nextElementSibling;
+    const isOpen = answer.classList.contains('open');
+    // close all
+    document.querySelectorAll('.faq-answer').forEach(a => a.classList.remove('open'));
+    document.querySelectorAll('.faq-question').forEach(q => q.classList.remove('open'));
+    if (!isOpen) {
+      answer.classList.add('open');
+      el.classList.add('open');
+    }
+  }
+</script>
+<script src="../js/gemini-client.js"></script>
+<script src="../js/chatbot-widget.js"></script>
+</body>
+</html>

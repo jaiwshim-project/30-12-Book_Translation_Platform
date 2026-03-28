@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>번역 결과 - ReBook AI</title>
+<style>
+  :root {
+    --navy: #1a1a2e; --navy-mid: #16213e; --navy-light: #0f3460;
+    --gold: #e8b931; --gold-light: #f5cc5a;
+    --white: #ffffff; --gray-100: #f4f4f8; --gray-200: #e2e2ea;
+    --gray-300: #d0d0de; --gray-400: #9999aa; --gray-600: #55556a;
+    --success: #2ecc71; --sidebar-w: 240px;
+    --toc-w: 240px; --ai-w: 280px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: system-ui, -apple-system, sans-serif; background:var(--gray-100); color:var(--navy); display:flex; height:100vh; overflow:hidden; }
+
+  /* SIDEBAR */
+  .sidebar { width:var(--sidebar-w); background:#16213e; height:100vh; flex-shrink:0; display:flex; flex-direction:column; overflow-y:auto; z-index:100; transition:transform 0.3s; position:fixed; top:0; left:0; }
+  .sidebar-logo { padding:16px; border-bottom:1px solid rgba(232,185,49,0.2); display:flex; align-items:center; gap:10px; flex-shrink:0; }
+  .logo-icon { font-size:22px; } .logo-text { color:var(--gold); font-weight:700; font-size:13px; line-height:1.3; }
+  .sidebar-section { padding:6px 0; }
+  .sidebar-label { font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:1px; color:rgba(255,255,255,0.85); padding:6px 16px 3px; }
+  .sidebar-item { display:flex; align-items:center; gap:10px; padding:9px 16px; color:rgba(255,255,255,0.9); text-decoration:none; font-size:13px; transition:all 0.2s; border-left:3px solid transparent; }
+  .sidebar-item:hover { background:rgba(255,255,255,0.05); color:var(--white); }
+  .sidebar-item.active { background:rgba(232,185,49,0.1); color:var(--gold); border-left-color:var(--gold); }
+  .sidebar-icon { font-size:15px; width:20px; text-align:center; }
+
+  /* LAYOUT WRAPPER */
+  .layout { margin-left:var(--sidebar-w); display:flex; flex-direction:column; height:100vh; flex:1; overflow:hidden; }
+
+  /* TOP TOOLBAR */
+  .toolbar {
+    background:var(--white); border-bottom:1px solid var(--gray-200);
+    padding:0 16px; height:52px;
+    display:flex; align-items:center; gap:8px; flex-shrink:0; flex-wrap:nowrap; overflow-x:auto;
+  }
+  .hamburger { display:none; flex-direction:column; gap:4px; cursor:pointer; padding:4px; background:none; border:none; flex-shrink:0; }
+  .hamburger span { width:20px; height:2px; background:var(--navy); border-radius:2px; display:block; }
+  .book-info { display:flex; align-items:center; gap:8px; flex:1; min-width:0; }
+  .book-icon { font-size:20px; flex-shrink:0; }
+  .book-name { font-size:14px; font-weight:700; color:var(--navy); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .book-lang { font-size:11px; color:#444; white-space:nowrap; }
+  .divider { width:1px; height:24px; background:var(--gray-200); flex-shrink:0; }
+  .tool-btn {
+    display:flex; align-items:center; gap:5px;
+    padding:6px 10px; border-radius:7px; border:1.5px solid var(--gray-200);
+    background:var(--white); cursor:pointer; font-size:12px; font-weight:600; color:var(--navy);
+    white-space:nowrap; flex-shrink:0; transition:all 0.2s;
+  }
+  .tool-btn:hover { border-color:var(--gold); color:var(--gold); }
+  .tool-btn.active { background:rgba(232,185,49,0.1); border-color:var(--gold); color:var(--navy); }
+  .font-ctrl { display:flex; align-items:center; gap:4px; flex-shrink:0; }
+  .font-btn { width:28px; height:28px; border-radius:6px; border:1.5px solid var(--gray-200); background:var(--white); cursor:pointer; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; color:var(--navy); transition:all 0.2s; }
+  .font-btn:hover { border-color:var(--gold); }
+  .font-size-display { font-size:12px; font-weight:600; color:var(--navy); min-width:30px; text-align:center; }
+  .btn-gold-sm { padding:7px 14px; border-radius:7px; border:1.5px solid #d4a82a; background:var(--gold); color:var(--navy); font-size:12px; font-weight:700; cursor:pointer; flex-shrink:0; transition:all 0.2s; box-shadow:0 2px 8px rgba(232,185,49,0.25); }
+  .btn-gold-sm:hover { background:var(--gold-light); box-shadow:0 4px 16px rgba(232,185,49,0.3); transform:translateY(-1px); }
+
+  /* MAIN AREA */
+  .reader-area { display:flex; flex:1; overflow:hidden; }
+
+  /* TOC PANEL */
+  .toc-panel {
+    width:var(--toc-w); background:var(--white); border-right:1px solid rgba(232,185,49,0.15);
+    display:flex; flex-direction:column; flex-shrink:0; overflow:hidden;
+    transition:width 0.3s;
+  }
+  .toc-panel.collapsed { width:0; }
+  .toc-header { padding:14px 16px; border-bottom:1px solid var(--gray-200); display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+  .toc-title { font-size:13px; font-weight:700; color:var(--navy); }
+  .toc-close { background:none; border:none; cursor:pointer; font-size:16px; color:var(--gray-400); padding:2px; }
+  .toc-close:hover { color:var(--navy); }
+  .toc-scroll { overflow-y:auto; flex:1; padding:8px 0; }
+  .toc-chapter { padding:0; }
+  .toc-ch-header {
+    padding:8px 16px; display:flex; align-items:center; gap:8px; cursor:pointer;
+    font-size:12px; font-weight:600; color:var(--navy); transition:all 0.15s;
+    border-left:3px solid transparent;
+  }
+  .toc-ch-header:hover { background:var(--gray-100); }
+  .toc-ch-header.active { background:rgba(232,185,49,0.08); border-left-color:var(--gold); color:var(--gold); }
+  .toc-toggle { font-size:10px; color:var(--gray-400); transition:transform 0.2s; }
+  .toc-toggle.open { transform:rotate(90deg); }
+  .toc-section { padding:5px 16px 5px 34px; font-size:11px; color:#444; cursor:pointer; display:flex; align-items:center; gap:6px; transition:all 0.15s; }
+  .toc-section:hover { color:var(--navy); background:var(--gray-100); }
+  .toc-section.active { color:var(--gold); font-weight:600; }
+  .toc-dot { width:5px; height:5px; border-radius:50%; background:var(--gray-300); flex-shrink:0; }
+
+  /* CONTENT PANEL */
+  .content-panel { flex:1; display:flex; flex-direction:column; overflow:hidden; min-width:0; }
+  .content-scroll { flex:1; overflow-y:auto; padding:32px; }
+  .content-inner { max-width:740px; margin:0 auto; }
+
+  /* CHAPTER CONTENT */
+  .chapter-tag { font-size:11px; font-weight:700; color:var(--gold); text-transform:uppercase; letter-spacing:1.5px; margin-bottom:8px; }
+  .chapter-title { font-size:26px; font-weight:800; color:var(--navy); line-height:1.3; margin-bottom:8px; }
+  .chapter-subtitle { font-size:16px; color:#444; margin-bottom:24px; font-style:italic; }
+  .chapter-meta { display:flex; gap:16px; padding:14px 20px; background:var(--gray-100); border-radius:10px; margin-bottom:28px; font-size:12px; color:#333; flex-wrap:wrap; }
+  .ch-meta-item { display:flex; align-items:center; gap:5px; }
+
+  /* TEXT MODES */
+  .text-block { margin-bottom:20px; line-height:1.85; }
+  .text-block p { margin-bottom:14px; color:#2a2a3e; }
+  .text-block.compare { display:grid; grid-template-columns:1fr 1fr; gap:0; border:1px solid var(--gray-200); border-radius:12px; overflow:hidden; }
+  .compare-col { padding:20px; }
+  .compare-col.original { background:#fafafa; border-right:1px solid var(--gray-200); }
+  .compare-col.translated { background:var(--white); }
+  .compare-label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:1px; margin-bottom:10px; }
+  .compare-label.orig { color:var(--gray-400); }
+  .compare-label.trans { color:var(--navy-light); }
+  .compare-col p { font-size:13px; line-height:1.75; color:#333; }
+  .compare-col.translated p { color:var(--navy); }
+
+  /* HIGHLIGHT */
+  .hl-yellow { background:rgba(232,185,49,0.25); border-radius:3px; padding:0 2px; cursor:pointer; }
+  .hl-blue { background:rgba(52,152,219,0.2); border-radius:3px; padding:0 2px; cursor:pointer; }
+
+  /* BLOCKQUOTE */
+  blockquote { border-left:4px solid var(--gold); padding:16px 20px; background:rgba(232,185,49,0.05); border-radius:0 10px 10px 0; margin:20px 0; font-style:italic; color:var(--navy-light); }
+  blockquote cite { display:block; margin-top:8px; font-size:12px; color:var(--gray-400); font-style:normal; }
+
+  /* KEY CONCEPT */
+  .key-concept { background:var(--navy); color:var(--white); padding:20px 24px; border-radius:12px; margin:20px 0; }
+  .kc-label { font-size:10px; font-weight:700; color:var(--gold); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; }
+  .kc-text { font-size:15px; line-height:1.65; }
+
+  /* NAVIGATION */
+  .chapter-nav { display:flex; align-items:center; justify-content:space-between; padding:20px 32px; background:var(--white); border-top:1px solid var(--gray-200); flex-shrink:0; }
+  .nav-btn { display:flex; align-items:center; gap:8px; padding:10px 18px; border-radius:10px; border:1.5px solid var(--gray-200); background:var(--white); cursor:pointer; font-size:13px; font-weight:600; color:var(--navy); transition:all 0.2s; }
+  .nav-btn:hover:not(:disabled) { border-color:var(--gold); }
+  .nav-btn:disabled { opacity:0.35; cursor:default; }
+  .nav-center { text-align:center; }
+  .nav-chapter-num { font-size:12px; font-weight:700; color:var(--navy); }
+  .nav-chapter-dots { display:flex; gap:4px; justify-content:center; margin-top:4px; }
+  .nav-dot { width:6px; height:6px; border-radius:50%; background:var(--gray-200); transition:all 0.2s; }
+  .nav-dot.active { background:var(--gold); width:18px; border-radius:3px; }
+
+  /* AI PANEL */
+  .ai-panel {
+    width:var(--ai-w); background:var(--white); border-left:1px solid rgba(232,185,49,0.15);
+    display:flex; flex-direction:column; flex-shrink:0; overflow:hidden;
+    transition:width 0.3s;
+  }
+  .ai-panel.collapsed { width:0; }
+  .ai-header { padding:14px 16px; border-bottom:1px solid var(--gray-200); display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+  .ai-title { font-size:13px; font-weight:700; color:var(--navy); display:flex; align-items:center; gap:6px; }
+  .ai-close { background:none; border:none; cursor:pointer; font-size:16px; color:var(--gray-400); padding:2px; }
+  .ai-close:hover { color:var(--navy); }
+  .ai-tabs { display:flex; border-bottom:1px solid var(--gray-200); flex-shrink:0; }
+  .ai-tab { flex:1; padding:9px 4px; background:none; border:none; font-size:11px; font-weight:600; color:#555; cursor:pointer; border-bottom:2px solid transparent; transition:all 0.2s; }
+  .ai-tab.active { color:var(--navy); border-bottom-color:var(--gold); }
+  .ai-scroll { overflow-y:auto; flex:1; padding:16px; }
+  .ai-section { margin-bottom:20px; }
+  .ai-sec-title { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:#444; margin-bottom:10px; }
+  .summary-box { background:rgba(232,185,49,0.06); border:1.5px solid rgba(232,185,49,0.2); border-radius:10px; padding:14px; font-size:12px; line-height:1.7; color:var(--navy); }
+  .keyword-list { display:flex; flex-wrap:wrap; gap:6px; }
+  .keyword { padding:4px 10px; background:var(--gray-100); border-radius:20px; font-size:11px; font-weight:600; color:var(--navy-light); cursor:pointer; transition:all 0.2s; border:1px solid transparent; }
+  .keyword:hover { background:rgba(232,185,49,0.1); border-color:var(--gold); }
+  .ai-image { width:100%; aspect-ratio:16/9; background:linear-gradient(135deg,#667eea,#764ba2); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:36px; margin-bottom:8px; }
+  .ai-image-desc { font-size:11px; color:#444; text-align:center; }
+  .question-list { display:flex; flex-direction:column; gap:8px; }
+  .question-item { padding:10px 12px; background:var(--gray-100); border-radius:8px; font-size:12px; line-height:1.5; color:var(--navy); cursor:pointer; border:1.5px solid transparent; transition:all 0.2s; }
+  .question-item:hover { border-color:var(--gold); background:rgba(232,185,49,0.05); }
+  .question-num { font-size:10px; font-weight:700; color:var(--gold); margin-bottom:3px; }
+  .note-input { width:100%; padding:10px; border:1.5px solid var(--gray-200); border-radius:8px; font-size:12px; resize:none; outline:none; font-family:inherit; color:var(--navy); transition:border-color 0.2s; }
+  .note-input:focus { border-color:var(--gold); }
+  .note-save { width:100%; padding:8px; background:var(--gold); border:none; border-radius:8px; font-size:12px; font-weight:700; color:var(--navy); cursor:pointer; margin-top:8px; }
+
+  /* OVERLAY for sidebar */
+  .overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:90; }
+
+  @media(max-width:1100px){ .ai-panel { width:240px; } :root { --ai-w: 240px; } }
+  @media(max-width:900px){
+    .ai-panel { display:none; }
+    .toc-panel { position:fixed; top:0; right:0; height:100vh; z-index:95; border-left:1px solid var(--gray-200); transform:translateX(100%); transition:transform 0.3s; }
+    .toc-panel.open { transform:translateX(0); }
+    .toc-panel.collapsed { display:none; }
+  }
+  @media(max-width:768px){
+    .sidebar { transform:translateX(-100%); position:fixed; }
+    .sidebar.open { transform:translateX(0); }
+    .overlay.show { display:block; }
+    .layout { margin-left:0; }
+    .hamburger { display:flex !important; }
+    .content-scroll { padding:20px 16px; }
+    .chapter-nav { padding:14px 16px; }
+    .compare-col p { font-size:12px; }
+    .toc-panel { display:none; }
+    .toc-panel.open { display:flex; position:fixed; left:0; top:52px; bottom:0; z-index:90; }
+    .ai-panel { display:none; }
+    .ai-panel.open { display:flex; position:fixed; right:0; top:52px; bottom:0; z-index:90; }
+  }
+</style>
+</head>
+<body>
+
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<!-- NAV SIDEBAR -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <img src="../assets/logo-rebook-ai.jpg" alt="ReBook AI" style="height:36px; border-radius:6px;">
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">메인</div>
+    <a href="dashboard.html" class="sidebar-item"><span class="sidebar-icon">📊</span> 대시보드</a>
+    <a href="library.html" class="sidebar-item"><span class="sidebar-icon">📖</span> 내 서재</a>
+    <a href="settings.html" class="sidebar-item"><span class="sidebar-icon">⚙️</span> 설정</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">번역</div>
+    <a href="upload.html" class="sidebar-item"><span class="sidebar-icon">⬆️</span> 책 업로드</a>
+    <a href="progress.html" class="sidebar-item"><span class="sidebar-icon">🔄</span> 번역 진행 상태</a>
+    <a href="result.html" class="sidebar-item active"><span class="sidebar-icon">📋</span> 번역 결과</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">콘텐츠 확장</div>
+    <a href="ai-content.html" class="sidebar-item"><span class="sidebar-icon">🤖</span> AI 확장 콘텐츠</a>
+    <a href="summary-studio.html" class="sidebar-item"><span class="sidebar-icon">🎨</span> 요약 스튜디오</a>
+    <a href="gallery.html" class="sidebar-item"><span class="sidebar-icon">🖼️</span> 이미지 갤러리</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">출판</div>
+    <a href="publish-edit.html" class="sidebar-item"><span class="sidebar-icon">📰</span> 출판편집</a>
+    <a href="publish.html" class="sidebar-item"><span class="sidebar-icon">📤</span> 공유/출판</a>
+    <a href="notes.html" class="sidebar-item"><span class="sidebar-icon">📝</span> 지식 노트</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">도움말</div>
+    <a href="manual.html" class="sidebar-item"><span class="sidebar-icon">📚</span> 매뉴얼</a>
+    <a href="architecture.html" class="sidebar-item"><span class="sidebar-icon">🏗️</span> 구조도</a>
+  </div>
+</nav>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- TOP TOOLBAR -->
+  <div class="toolbar">
+    <button class="hamburger" aria-label="메뉴 열기/닫기" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+    <div class="book-info">
+      <span class="book-icon">📕</span>
+      <div>
+        <div class="book-name" id="bookNameDisplay">로딩 중...</div>
+        <div class="book-lang" id="bookLangDisplay">→ 한국어</div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <button class="tool-btn" id="btnToc" onclick="toggleToc()">☰ 목차</button>
+    <button class="tool-btn active" id="btnTrans" onclick="setMode('translated')">🇰🇷 번역</button>
+    <button class="tool-btn" id="btnOrig" onclick="setMode('original')">🇺🇸 원문</button>
+    <button class="tool-btn" id="btnCompare" onclick="setMode('compare')">⇄ 비교</button>
+    <div class="divider"></div>
+    <div class="font-ctrl">
+      <button class="font-btn" onclick="changeFontSize(-1)">A-</button>
+      <span class="font-size-display" id="fontSizeDisplay">16px</span>
+      <button class="font-btn" onclick="changeFontSize(1)">A+</button>
+    </div>
+    <div class="divider"></div>
+    <button class="tool-btn" id="btnAI" onclick="toggleAI()">🤖 AI 패널</button>
+    <button class="tool-btn" onclick="highlightMode()">🖊️ 하이라이트</button>
+    <button class="btn-gold-sm" onclick="downloadMD()" title="번역 결과를 마크다운 파일로 저장">⬇️ MD 저장</button>
+    <button class="btn-gold-sm" onclick="window.open('summary-studio.html','_blank')" title="요약 생성 + 이미지 생성">🎨 요약 스튜디오</button>
+    <button class="btn-gold-sm" onclick="window.location.href='publish-edit.html'" title="출판용 편집">📰 출판편집</button>
+    <button class="btn-gold-sm" onclick="downloadPDF()">⬇️ PDF</button>
+  </div>
+
+  <!-- READER AREA -->
+  <div class="reader-area">
+
+    <!-- TOC PANEL -->
+    <div class="toc-panel" id="tocPanel">
+      <div class="toc-header">
+        <div class="toc-title">목차</div>
+        <button class="toc-close" onclick="toggleToc()">✕</button>
+      </div>
+      <div class="toc-scroll" id="tocScroll"></div>
+    </div>
+
+    <!-- CONTENT PANEL -->
+    <div class="content-panel">
+      <div class="content-scroll" id="contentScroll">
+        <div class="content-inner" id="contentInner"></div>
+      </div>
+      <!-- CHAPTER NAV -->
+      <div class="chapter-nav">
+        <button class="nav-btn" id="btnPrev" onclick="navigateChapter(-1)">← 이전 챕터</button>
+        <div class="nav-center">
+          <div class="nav-chapter-num" id="navNum">챕터 1 / 3</div>
+          <div class="nav-chapter-dots" id="navDots"></div>
+        </div>
+        <button class="nav-btn" id="btnNext" onclick="navigateChapter(1)">다음 챕터 →</button>
+      </div>
+    </div>
+
+    <!-- AI PANEL -->
+    <div class="ai-panel" id="aiPanel">
+      <div class="ai-header">
+        <div class="ai-title">🤖 AI 분석</div>
+        <button class="ai-close" onclick="toggleAI()">✕</button>
+      </div>
+      <div class="ai-tabs">
+        <button class="ai-tab active" onclick="switchAITab(0,this)">요약</button>
+        <button class="ai-tab" onclick="switchAITab(1,this)">이미지</button>
+        <button class="ai-tab" onclick="switchAITab(2,this)">질문</button>
+        <button class="ai-tab" onclick="switchAITab(3,this)">노트</button>
+      </div>
+      <div class="ai-scroll" id="aiScroll"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ===== DATA - localStorage에서 번역 결과 동적 로드 =====
+const projectData = JSON.parse(localStorage.getItem('current_project') || '{}');
+const translatedBook = projectData.translatedBook;
+const isTranslating = projectData.status === 'translating';
+const totalBookChapters = projectData.bookStructure ? projectData.bookStructure.chapters.length : 0;
+
+let CHAPTERS = [];
+
+// 번역 결과가 없으면 안내 메시지 표시 후 종료
+if (!translatedBook || !translatedBook.chapters || translatedBook.chapters.length === 0) {
+  document.addEventListener('DOMContentLoaded', function() {
+    const inner = document.getElementById('contentInner');
+    if (inner) {
+      inner.innerHTML = `
+        <div style="text-align:center; padding:60px 20px;">
+          <div style="font-size:64px; margin-bottom:20px;">📚</div>
+          <h2 style="color:#e8b931; margin-bottom:12px;">번역 결과가 없습니다</h2>
+          <p style="color:#999; margin-bottom:24px;">먼저 책을 업로드하고 번역을 완료해주세요.</p>
+          <a href="upload.html" style="display:inline-block; background:#e8b931; color:#1a1a2e; padding:12px 24px; border-radius:8px; text-decoration:none; font-weight:600;">📤 책 업로드하기</a>
+        </div>`;
+    }
+  });
+} else {
+  // 책 제목 & 언어 표시 업데이트
+  const langNames = { english:'영어', japanese:'일본어', chinese:'중국어(한문)', korean:'한국어', german:'독일어', french:'프랑스어', spanish:'스페인어', portuguese:'포르투갈어', russian:'러시아어', arabic:'아랍어', unknown:'알 수 없음' };
+  document.addEventListener('DOMContentLoaded', function() {
+    const nameEl = document.getElementById('bookNameDisplay');
+    const langEl = document.getElementById('bookLangDisplay');
+    if (nameEl) nameEl.textContent = translatedBook.title || projectData.fileName || '번역된 책';
+    if (langEl) langEl.textContent = (langNames[translatedBook.fromLanguage] || translatedBook.fromLanguage || '원문') + ' → 한국어';
+  });
+
+  // translatedBook.chapters를 CHAPTERS 형태로 변환
+  CHAPTERS = translatedBook.chapters.map((ch, i) => ({
+    id: i + 1,
+    num: `${i + 1}장`,
+    title: ch.title || `챕터 ${i + 1}`,
+    subtitle: ch.originalTitle || '',
+    sections: ch.sections ? ch.sections.map(s => s.title || '섹션') : ['본문'],
+    original: ch.sections
+      ? ch.sections.map(s => s.originalContent || s.content || '')
+      : [ch.content || ''],
+    translated: ch.sections
+      ? ch.sections.map(s => s.translatedContent || '')
+      : [ch.translatedContent || ''],
+    summary: ch.summary || '요약이 생성되지 않았습니다.',
+    keywords: ch.keywords || [],
+    questions: ch.questions || [],
+    words: ch.sections
+      ? ch.sections.reduce((sum, s) => sum + (s.translatedContent || '').length, 0)
+      : (ch.translatedContent || '').length,
+    readTime: '약 ' + Math.max(1, Math.ceil(
+      (ch.sections
+        ? ch.sections.reduce((sum, s) => sum + (s.translatedContent || '').length, 0)
+        : (ch.translatedContent || '').length) / 500
+    )) + '분',
+    keyQuote: { text: '', attr: '' },
+    concept: { label: '', text: '' }
+  }));
+}
+
+// 번역 진행 중 배너 삽입
+if (isTranslating && translatedBook && translatedBook.chapters.length > 0) {
+  document.addEventListener('DOMContentLoaded', function() {
+    const bannerHtml = `
+      <div id="translatingBanner" style="
+        background: linear-gradient(135deg, #1a1a2e, #16213e);
+        color: #fff; padding: 12px 24px;
+        display: flex; align-items: center; justify-content: space-between;
+        border-bottom: 2px solid #e8b931; flex-shrink: 0;
+      ">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div class="live-dot" style="width:10px;height:10px;border-radius:50%;background:#2ecc71;animation:livePulse 1.5s infinite;"></div>
+          <span style="font-weight:600;">🔄 번역 진행 중</span>
+          <span style="color:#e8b931; font-size:13px;">
+            ${translatedBook.chapters.length} / ${totalBookChapters} 챕터 완료
+          </span>
+        </div>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:12px;">
+            <input type="checkbox" id="autoRefreshToggle" checked
+              onchange="toggleAutoRefresh(this.checked)"
+              style="accent-color:#e8b931;">
+            자동 새로고침 (5초)
+          </label>
+          <a href="progress.html" style="color:#e8b931; font-size:12px; text-decoration:underline;">진행 상태 페이지로 →</a>
+        </div>
+      </div>
+    `;
+
+    // 배너를 toolbar 앞에 삽입
+    const toolbar = document.querySelector('.toolbar');
+    if (toolbar) {
+      toolbar.insertAdjacentHTML('beforebegin', bannerHtml);
+    }
+
+    // CSS 애니메이션 추가
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes livePulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.5; transform: scale(0.8); }
+      }
+    `;
+    document.head.appendChild(style);
+  });
+}
+
+const AI_CONTENT = {
+  summary: (ch) => ch.summary,
+  keywords: (ch) => ch.keywords,
+  questions: (ch) => ch.questions,
+};
+
+let currentChapter = 0;
+let currentMode = 'translated';
+let fontSize = 16;
+let tocOpen = true;
+let aiOpen = true;
+
+// ===== RENDER TOC =====
+function renderTOC(){
+  const scroll = document.getElementById('tocScroll');
+  scroll.innerHTML = CHAPTERS.map((ch,i) => `
+    <div class="toc-chapter">
+      <div class="toc-ch-header ${i===currentChapter?'active':''}" onclick="gotoChapter(${i})" id="tocCh${i}">
+        <span class="toc-toggle open">▶</span>
+        <span>${ch.num}: ${ch.title}</span>
+      </div>
+      ${ch.sections.map((s,si)=>`<div class="toc-section ${i===currentChapter&&si===0?'active':''}" onclick="gotoChapter(${i})"><div class="toc-dot"></div>${s}</div>`).join('')}
+    </div>
+  `).join('');
+  // Rebuild properly
+  scroll.innerHTML = CHAPTERS.map((ch,i) => `
+    <div class="toc-chapter">
+      <div class="toc-ch-header ${i===currentChapter?'active':''}" onclick="gotoChapter(${i})">
+        <span class="toc-toggle open" id="tocTog${i}">▶</span>
+        <span>${ch.num}</span>
+      </div>
+      <div id="tocSub${i}" style="${i===currentChapter?'':'display:none'}">
+        ${ch.sections.map(s=>`<div class="toc-section" onclick="gotoChapter(${i})"><div class="toc-dot"></div>${s}</div>`).join('')}
+      </div>
+    </div>
+  `).join('');
+
+  // 번역 대기 중인 챕터 표시
+  if (isTranslating && totalBookChapters > CHAPTERS.length) {
+    const remaining = totalBookChapters - CHAPTERS.length;
+    for (let r = 0; r < remaining; r++) {
+      const waitIdx = CHAPTERS.length + r;
+      scroll.innerHTML += `
+        <div class="toc-chapter" style="opacity:0.4;">
+          <div class="toc-ch-header" style="cursor:default; color:var(--gray-400);">
+            <span style="font-size:10px;">⏳</span>
+            <span>${waitIdx+1}장 — 번역 대기 중...</span>
+          </div>
+        </div>
+      `;
+    }
+  }
+}
+
+// ===== RENDER CONTENT =====
+function renderContent(){
+  const ch = CHAPTERS[currentChapter];
+  const inner = document.getElementById('contentInner');
+
+  if(currentMode === 'compare'){
+    inner.innerHTML = `
+      <div class="chapter-tag">${ch.num}</div>
+      <div class="chapter-title">${ch.title}</div>
+      <div class="chapter-subtitle">${ch.subtitle}</div>
+      <div class="chapter-meta">
+        <div class="ch-meta-item">📄 ${ch.words.toLocaleString()} 단어</div>
+        <div class="ch-meta-item">⏱️ ${ch.readTime}</div>
+        <div class="ch-meta-item">📑 ${ch.sections.length}개 섹션</div>
+      </div>
+      ${ch.original.map((orig,i)=>`
+        <div class="text-block compare">
+          <div class="compare-col original">
+            <div class="compare-label orig">ORIGINAL</div>
+            <p>${orig}</p>
+          </div>
+          <div class="compare-col translated">
+            <div class="compare-label trans">한국어 번역</div>
+            <p>${ch.translated[i]}</p>
+          </div>
+        </div>
+      `).join('')}
+    `;
+  } else {
+    const texts = currentMode === 'original' ? ch.original : ch.translated;
+    inner.innerHTML = `
+      <div class="chapter-tag">${ch.num}</div>
+      <div class="chapter-title">${ch.title}</div>
+      <div class="chapter-subtitle">${currentMode==='original'?ch.subtitle:'번역: '+ch.subtitle}</div>
+      <div class="chapter-meta">
+        <div class="ch-meta-item">📄 ${ch.words.toLocaleString()} 단어</div>
+        <div class="ch-meta-item">⏱️ ${ch.readTime}</div>
+        <div class="ch-meta-item">📑 ${ch.sections.length}개 섹션</div>
+      </div>
+      <div class="text-block" style="font-size:${fontSize}px">
+        ${texts.map(t=>`<p>${t}</p>`).join('')}
+      </div>
+      <blockquote>
+        ${ch.keyQuote.text}
+        <cite>— ${ch.keyQuote.attr}</cite>
+      </blockquote>
+      <div class="key-concept">
+        <div class="kc-label">${ch.concept.label}</div>
+        <div class="kc-text">${ch.concept.text}</div>
+      </div>
+    `;
+  }
+
+  // Update nav
+  document.getElementById('navNum').textContent = `챕터 ${currentChapter+1} / ${CHAPTERS.length}`;
+  document.getElementById('btnPrev').disabled = currentChapter === 0;
+  document.getElementById('btnNext').disabled = currentChapter === CHAPTERS.length-1;
+
+  // Dots
+  const dots = document.getElementById('navDots');
+  dots.innerHTML = CHAPTERS.map((_,i)=>`<div class="nav-dot ${i===currentChapter?'active':''}"></div>`).join('');
+
+  // Scroll top
+  document.getElementById('contentScroll').scrollTop = 0;
+
+  renderTOC();
+  renderAI();
+}
+
+// ===== RENDER AI =====
+let currentAITab = 0;
+function renderAI(){
+  const ch = CHAPTERS[currentChapter];
+  const scroll = document.getElementById('aiScroll');
+  if(currentAITab === 0){
+    scroll.innerHTML = `
+      <div class="ai-section">
+        <div class="ai-sec-title">📝 챕터 요약</div>
+        <div class="summary-box">${ch.summary}</div>
+      </div>
+      <div class="ai-section">
+        <div class="ai-sec-title">🔑 핵심 키워드</div>
+        <div class="keyword-list">${ch.keywords.map(k=>`<div class="keyword">${k}</div>`).join('')}</div>
+      </div>
+    `;
+  } else if(currentAITab === 1){
+    scroll.innerHTML = `
+      <div class="ai-section">
+        <div class="ai-sec-title">🖼️ AI 생성 이미지</div>
+        <div class="ai-image">🎨</div>
+        <div class="ai-image-desc">챕터 핵심 개념 시각화 이미지<br><small style="color:var(--gray-400)">(AI DALL-E 3 생성)</small></div>
+      </div>
+      <div class="ai-section" style="margin-top:16px">
+        <div class="ai-sec-title">📊 인포그래픽</div>
+        <div class="ai-image" style="background:linear-gradient(135deg,#1a1a2e,#0f3460)">📊</div>
+        <div class="ai-image-desc">핵심 개념 인포그래픽</div>
+      </div>
+    `;
+  } else if(currentAITab === 2){
+    scroll.innerHTML = `
+      <div class="ai-section">
+        <div class="ai-sec-title">❓ 심화 질문</div>
+        <div class="question-list">
+          ${ch.questions.map((q,i)=>`<div class="question-item"><div class="question-num">Q${i+1}</div>${q}</div>`).join('')}
+        </div>
+      </div>
+    `;
+  } else {
+    scroll.innerHTML = `
+      <div class="ai-section">
+        <div class="ai-sec-title">📝 메모 작성</div>
+        <textarea class="note-input" rows="5" placeholder="이 챕터에 대한 생각이나 메모를 작성하세요..."></textarea>
+        <button class="note-save" onclick="saveNote()">💾 메모 저장</button>
+      </div>
+      <div class="ai-section" style="margin-top:8px">
+        <div class="ai-sec-title">🖊️ 저장된 하이라이트</div>
+        <div id="highlights" style="font-size:12px;color:var(--gray-400);text-align:center;padding:20px 0">
+          아직 하이라이트된 텍스트가 없습니다
+        </div>
+      </div>
+    `;
+  }
+}
+
+function switchAITab(idx, btn){
+  currentAITab = idx;
+  document.querySelectorAll('.ai-tab').forEach((t,i)=>t.classList.toggle('active',i===idx));
+  renderAI();
+}
+
+function gotoChapter(idx){
+  currentChapter = idx;
+  renderContent();
+}
+
+function navigateChapter(dir){
+  const next = currentChapter + dir;
+  if(next >= 0 && next < CHAPTERS.length){
+    currentChapter = next;
+    renderContent();
+  }
+}
+
+function setMode(mode){
+  currentMode = mode;
+  document.getElementById('btnTrans').classList.toggle('active', mode==='translated');
+  document.getElementById('btnOrig').classList.toggle('active', mode==='original');
+  document.getElementById('btnCompare').classList.toggle('active', mode==='compare');
+  renderContent();
+}
+
+function changeFontSize(delta){
+  fontSize = Math.max(12, Math.min(24, fontSize + delta));
+  document.getElementById('fontSizeDisplay').textContent = fontSize+'px';
+  renderContent();
+}
+
+function toggleToc(){
+  tocOpen = !tocOpen;
+  const panel = document.getElementById('tocPanel');
+  panel.classList.toggle('collapsed', !tocOpen);
+  document.getElementById('btnToc').classList.toggle('active', tocOpen);
+}
+
+function toggleAI(){
+  aiOpen = !aiOpen;
+  const panel = document.getElementById('aiPanel');
+  panel.classList.toggle('collapsed', !aiOpen);
+  document.getElementById('btnAI').classList.toggle('active', aiOpen);
+}
+
+function highlightMode(){
+  alert('하이라이트 모드: 텍스트를 드래그하여 선택하면 하이라이트 됩니다.\n(현재 데모 버전 - UI 기능만 제공)');
+}
+
+function downloadMD(){
+  if (window.summaryGenerator) {
+    window.summaryGenerator.downloadMarkdown(projectData);
+  } else {
+    alert('summary-generator.js가 로드되지 않았습니다.');
+  }
+}
+
+function downloadPDF(){
+  alert('PDF 다운로드 기능\n현재 챕터: ' + CHAPTERS[currentChapter].title + '\n\n실제 배포 시 서버 사이드 PDF 생성 API와 연동됩니다.');
+}
+
+function saveNote(){
+  alert('메모가 저장되었습니다!\n(로컬 스토리지 또는 서버 API와 연동 예정)');
+}
+
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('show');
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+
+// Init
+document.getElementById('btnToc').classList.add('active');
+document.getElementById('btnAI').classList.add('active');
+renderContent();
+
+// ===== 자동 새로고침 (번역 진행 중일 때) =====
+let autoRefreshInterval = null;
+
+function toggleAutoRefresh(enabled) {
+  if (enabled) {
+    startAutoRefresh();
+  } else {
+    stopAutoRefresh();
+  }
+}
+
+function startAutoRefresh() {
+  if (autoRefreshInterval) clearInterval(autoRefreshInterval);
+
+  autoRefreshInterval = setInterval(() => {
+    const freshData = JSON.parse(localStorage.getItem('current_project') || '{}');
+    const freshBook = freshData.translatedBook;
+
+    if (!freshBook) return;
+
+    const newChapterCount = freshBook.chapters ? freshBook.chapters.length : 0;
+    const oldChapterCount = CHAPTERS.length;
+
+    if (newChapterCount > oldChapterCount) {
+      // 새 챕터가 추가됨 → CHAPTERS 배열 업데이트
+      const newChapters = freshBook.chapters.slice(oldChapterCount);
+      newChapters.forEach((ch, i) => {
+        const idx = oldChapterCount + i;
+        CHAPTERS.push({
+          id: idx + 1,
+          num: `${idx+1}장`,
+          title: ch.title || `챕터 ${idx+1}`,
+          subtitle: ch.originalTitle || '',
+          sections: ch.sections ? ch.sections.map(s => s.title || '섹션') : ['본문'],
+          original: ch.sections ? ch.sections.map(s => s.originalContent || s.content || '') : [ch.content || ''],
+          translated: ch.sections ? ch.sections.map(s => s.translatedContent || '') : [''],
+          summary: ch.summary || '요약이 아직 생성되지 않았습니다.',
+          keywords: ch.keywords || [],
+          questions: ch.questions || [],
+          words: ch.sections ? ch.sections.reduce((sum, s) => sum + (s.translatedContent || '').length, 0) : 0,
+          readTime: '약 ' + Math.ceil((ch.sections ? ch.sections.reduce((sum, s) => sum + (s.translatedContent || '').length, 0) : 0) / 500) + '분',
+          keyQuote: { text: '', attr: '' },
+          concept: { label: '', text: '' }
+        });
+      });
+
+      // TOC 다시 렌더링
+      renderTOC();
+
+      // 배너 업데이트
+      const banner = document.getElementById('translatingBanner');
+      if (banner) {
+        const totalCh = freshData.bookStructure ? freshData.bookStructure.chapters.length : '?';
+        const countSpan = banner.querySelector('span[style*="color:#e8b931"]');
+        if (countSpan) {
+          countSpan.textContent = `${newChapterCount} / ${totalCh} 챕터 완료`;
+        }
+      }
+
+      // 알림 토스트 (있으면)
+      if (window.app && window.app.showToast) {
+        window.app.showToast(`📖 새 챕터 ${newChapterCount - oldChapterCount}개 번역 완료!`, 'success');
+      }
+    }
+
+    // 번역 완료 감지
+    if (freshData.status === 'translation_complete') {
+      stopAutoRefresh();
+      const banner = document.getElementById('translatingBanner');
+      if (banner) {
+        banner.style.background = 'linear-gradient(135deg, #1a4a3a, #0f2e25)';
+        const titleSpan = banner.querySelector('span[style*="font-weight"]');
+        if (titleSpan) titleSpan.textContent = '✅ 번역 완료!';
+        const dot = banner.querySelector('.live-dot');
+        if (dot) { dot.style.background = '#2ecc71'; dot.style.animation = 'none'; }
+      }
+    }
+  }, 5000);
+}
+
+function stopAutoRefresh() {
+  if (autoRefreshInterval) {
+    clearInterval(autoRefreshInterval);
+    autoRefreshInterval = null;
+  }
+}
+
+// 번역 진행 중이면 자동 새로고침 시작
+if (isTranslating) {
+  startAutoRefresh();
+}
+
+// 페이지 떠날 때 정리
+window.addEventListener('beforeunload', stopAutoRefresh);
+</script>
+<script src="../js/gemini-client.js"></script>
+<script src="../js/summary-generator.js"></script>
+<script src="../js/chatbot-widget.js"></script>
+</body>
+</html>

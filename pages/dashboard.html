@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>대시보드 - ReBook AI</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --navy: #1a1a2e; --sub-navy: #16213e; --gold: #e8b931;
+      --light-gold: #f5d76e; --white: #ffffff; --light-gray: #f0f0f0;
+      --sidebar-w: 240px; --header-h: 64px;
+      --green: #27ae60; --blue: #2980b9; --orange: #e67e22; --red: #e74c3c;
+    }
+    body { font-family: 'Segoe UI','Apple SD Gothic Neo',sans-serif; background: #f4f5f9; color: #333; }
+
+    /* HEADER */
+    header {
+      position: fixed; top: 0; left: 0; right: 0; height: var(--header-h);
+      background: var(--navy); border-bottom: 1px solid rgba(232,185,49,0.2);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; z-index: 1000; gap: 16px;
+    }
+    .header-logo a {
+      color: var(--gold); font-size: 1.2rem; font-weight: 700;
+      text-decoration: none; white-space: nowrap;
+    }
+    .header-search {
+      flex: 1; max-width: 380px;
+      position: relative;
+    }
+    .header-search input {
+      width: 100%; padding: 9px 16px 9px 40px;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 8px; color: var(--white); font-size: 0.88rem; outline: none;
+      transition: all 0.2s;
+    }
+    .header-search input::placeholder { color: rgba(255,255,255,0.85); }
+    .header-search input:focus { background: rgba(255,255,255,0.14); border-color: var(--gold); }
+    .search-icon {
+      position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+      color: rgba(255,255,255,0.85); font-size: 0.9rem;
+    }
+    .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .header-icon-btn {
+      width: 38px; height: 38px; border-radius: 8px;
+      background: rgba(255,255,255,0.08); border: none; cursor: pointer;
+      color: rgba(255,255,255,1); font-size: 1.1rem;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s; position: relative;
+    }
+    .header-icon-btn:hover { background: rgba(232,185,49,0.15); color: var(--gold); }
+    .notif-badge {
+      position: absolute; top: 6px; right: 6px;
+      width: 8px; height: 8px; background: var(--red);
+      border-radius: 50%; border: 1.5px solid var(--navy);
+    }
+    .avatar {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold), var(--light-gold));
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; color: var(--navy); font-size: 0.9rem;
+      cursor: pointer; border: 2px solid transparent; transition: border-color 0.2s;
+    }
+    .avatar:hover { border-color: var(--gold); }
+    .hamburger-sidebar {
+      display: none; flex-direction: column; gap: 5px;
+      cursor: pointer; padding: 4px;
+    }
+    .hamburger-sidebar span { display: block; width: 22px; height: 2px; background: var(--white); border-radius: 2px; }
+
+    /* LAYOUT */
+    .layout { display: flex; min-height: 100vh; padding-top: var(--header-h); }
+
+    /* SIDEBAR */
+    aside {
+      width: var(--sidebar-w); flex-shrink: 0;
+      background: var(--sub-navy); position: fixed;
+      top: var(--header-h); bottom: 0; left: 0;
+      overflow-y: auto; transition: transform 0.3s;
+      z-index: 500; padding: 20px 0;
+    }
+    .sidebar-section { margin-bottom: 6px; }
+    .sidebar-label {
+      font-size: 0.7rem; font-weight: 700; color: rgba(255,255,255,0.85);
+      letter-spacing: 1.5px; text-transform: uppercase;
+      padding: 0 20px 8px; margin-top: 12px;
+    }
+    .sidebar-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 20px; color: rgba(255,255,255,0.9);
+      text-decoration: none; font-size: 0.9rem;
+      transition: all 0.2s; border-left: 3px solid transparent;
+    }
+    .sidebar-item:hover { color: var(--white); background: rgba(255,255,255,0.06); }
+    .sidebar-item.active { color: var(--gold); background: rgba(232,185,49,0.1); border-left-color: var(--gold); }
+    .sidebar-icon { font-size: 1rem; width: 20px; text-align: center; }
+
+    /* MAIN */
+    main { margin-left: var(--sidebar-w); flex: 1; padding: 32px 36px; }
+
+    /* WELCOME */
+    .welcome {
+      background: linear-gradient(135deg, var(--navy) 0%, #0f3460 100%);
+      border-radius: 16px; padding: 28px 32px;
+      margin-bottom: 28px; position: relative; overflow: hidden;
+    }
+    .welcome::before {
+      content: ''; position: absolute; right: -20px; top: -20px;
+      width: 180px; height: 180px;
+      background: radial-gradient(circle, rgba(232,185,49,0.12) 0%, transparent 70%);
+      border-radius: 50%;
+    }
+    .welcome h2 { color: var(--white); font-size: 1.5rem; font-weight: 800; margin-bottom: 6px; }
+    .welcome p { color: rgba(255,255,255,0.95); font-size: 0.93rem; }
+    .welcome-date { color: var(--gold); font-size: 0.82rem; margin-top: 8px; font-weight: 600; }
+
+    /* STAT CARDS */
+    .stat-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 18px; margin-bottom: 28px; }
+    .stat-card {
+      background: var(--white); border-radius: 14px; padding: 22px 20px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08); transition: all 0.3s;
+      display: flex; align-items: center; gap: 16px;
+      border: 1.5px solid rgba(232,185,49,0.15);
+    }
+    .stat-card:hover { transform: translateY(-3px); box-shadow: 0 6px 24px rgba(0,0,0,0.1); }
+    .stat-icon {
+      width: 52px; height: 52px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; flex-shrink: 0;
+    }
+    .stat-icon.blue { background: rgba(41,128,185,0.12); }
+    .stat-icon.orange { background: rgba(230,126,34,0.12); }
+    .stat-icon.green { background: rgba(39,174,96,0.12); }
+    .stat-icon.gold { background: rgba(232,185,49,0.12); }
+    .stat-value { font-size: 1.8rem; font-weight: 800; color: var(--navy); line-height: 1; }
+    .stat-label { font-size: 0.82rem; color: #444; margin-top: 4px; }
+    .stat-change {
+      font-size: 0.78rem; font-weight: 600; margin-top: 2px;
+    }
+    .stat-change.up { color: var(--green); }
+    .stat-change.neutral { color: #444; }
+
+    /* SECTION TITLE */
+    .section-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 18px; padding-bottom: 10px;
+      border-bottom: 1.5px solid rgba(232,185,49,0.3);
+    }
+    .section-title { font-size: 1.1rem; font-weight: 700; color: var(--navy); }
+    .section-link {
+      color: var(--gold); text-decoration: none; font-size: 0.85rem; font-weight: 600;
+      transition: opacity 0.2s;
+    }
+    .section-link:hover { opacity: 0.75; }
+
+    /* PROJECT GRID */
+    .project-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 18px; margin-bottom: 28px; }
+    .project-card {
+      background: var(--white); border-radius: 14px; padding: 22px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08); transition: all 0.3s;
+      border: 1.5px solid rgba(232,185,49,0.15); cursor: pointer;
+    }
+    .project-card:hover { border-color: rgba(232,185,49,0.3); transform: translateY(-2px); box-shadow: 0 6px 24px rgba(0,0,0,0.08); }
+    .project-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
+    .project-title { font-size: 1rem; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+    .project-lang { font-size: 0.8rem; color: #444; }
+    .badge {
+      padding: 4px 10px; border-radius: 20px;
+      font-size: 0.75rem; font-weight: 700; white-space: nowrap;
+    }
+    .badge-ongoing { background: rgba(41,128,185,0.12); color: var(--blue); }
+    .badge-done { background: rgba(39,174,96,0.12); color: var(--green); }
+    .progress-bar {
+      height: 6px; background: #eee; border-radius: 3px; margin-bottom: 8px; overflow: hidden;
+    }
+    .progress-fill { height: 100%; border-radius: 3px; transition: width 1s ease; }
+    .fill-blue { background: linear-gradient(90deg, var(--blue), #5dade2); }
+    .fill-green { background: linear-gradient(90deg, var(--green), #58d68d); }
+    .fill-orange { background: linear-gradient(90deg, var(--orange), #f0a500); }
+    .progress-label { display: flex; justify-content: space-between; font-size: 0.78rem; color: #444; }
+    .project-meta { display: flex; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #f0f0f0; }
+    .project-meta-item { display: flex; align-items: center; gap: 4px; font-size: 0.78rem; color: #444; }
+
+    /* QUICK ACTIONS */
+    .quick-actions { display: flex; gap: 14px; margin-bottom: 28px; flex-wrap: wrap; }
+    .quick-btn {
+      display: flex; align-items: center; gap: 8px;
+      padding: 12px 20px; border-radius: 10px; border: none;
+      font-weight: 600; font-size: 0.9rem; cursor: pointer;
+      transition: all 0.2s; text-decoration: none;
+    }
+    .quick-btn-primary { background: var(--gold); color: var(--navy); font-weight: 700; border: 1.5px solid #d4a82a; box-shadow: 0 3px 14px rgba(232,185,49,0.3); }
+    .quick-btn-primary:hover { background: var(--light-gold); transform: translateY(-2px); box-shadow: 0 4px 16px rgba(232,185,49,0.3); }
+    .quick-btn-secondary { background: var(--white); color: var(--navy); box-shadow: 0 2px 10px rgba(0,0,0,0.07); border: 1.5px solid rgba(232,185,49,0.4); }
+    .quick-btn-secondary:hover { border-color: var(--gold); color: var(--gold); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(232,185,49,0.3); }
+
+    /* BOTTOM ROW */
+    .bottom-row { display: grid; grid-template-columns: 1fr 320px; gap: 18px; }
+
+    /* TIMELINE */
+    .timeline-card {
+      background: var(--white); border-radius: 14px; padding: 24px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      border: 1.5px solid rgba(232,185,49,0.15);
+    }
+    .timeline { display: flex; flex-direction: column; gap: 0; }
+    .timeline-item { display: flex; gap: 14px; position: relative; }
+    .timeline-item:not(:last-child) .tl-line { flex: 1; }
+    .tl-dot-wrap { display: flex; flex-direction: column; align-items: center; width: 28px; flex-shrink: 0; }
+    .tl-dot {
+      width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.85rem;
+    }
+    .tl-dot.blue { background: rgba(41,128,185,0.15); }
+    .tl-dot.green { background: rgba(39,174,96,0.15); }
+    .tl-dot.gold { background: rgba(232,185,49,0.15); }
+    .tl-dot.orange { background: rgba(230,126,34,0.15); }
+    .tl-dot.navy { background: rgba(26,26,46,0.1); }
+    .tl-line { width: 2px; background: #eee; margin: 3px auto; min-height: 24px; }
+    .tl-content { padding-bottom: 22px; flex: 1; min-width: 0; }
+    .tl-title { font-size: 0.88rem; font-weight: 600; color: var(--navy); margin-bottom: 2px; }
+    .tl-desc { font-size: 0.8rem; color: #444; line-height: 1.5; }
+    .tl-time { font-size: 0.75rem; color: #555; margin-top: 3px; }
+
+    /* SIDE WIDGETS */
+    .side-widgets { display: flex; flex-direction: column; gap: 18px; }
+    .widget {
+      background: var(--white); border-radius: 14px; padding: 22px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      border: 1.5px solid rgba(232,185,49,0.15);
+    }
+    .widget h3 { font-size: 0.95rem; font-weight: 700; color: var(--navy); margin-bottom: 16px; }
+    .usage-row { display: flex; flex-direction: column; gap: 12px; }
+    .usage-item { }
+    .usage-label { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 5px; }
+    .usage-label span:first-child { color: #333; }
+    .usage-label span:last-child { color: var(--navy); font-weight: 600; }
+    .usage-bar { height: 6px; background: #eee; border-radius: 3px; overflow: hidden; }
+    .usage-fill { height: 100%; border-radius: 3px; }
+    .lang-list { display: flex; flex-direction: column; gap: 8px; }
+    .lang-item { display: flex; align-items: center; justify-content: space-between; }
+    .lang-name { font-size: 0.85rem; color: #222; display: flex; align-items: center; gap: 6px; }
+    .lang-count { font-size: 0.82rem; font-weight: 700; color: var(--navy); }
+    .lang-bar { flex: 1; height: 4px; background: #eee; border-radius: 2px; margin: 0 10px; overflow: hidden; }
+    .lang-fill { height: 100%; border-radius: 2px; background: var(--gold); }
+
+    /* RESPONSIVE */
+    @media (max-width: 1100px) {
+      .bottom-row { grid-template-columns: 1fr; }
+      .side-widgets { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    }
+    @media (max-width: 768px) {
+      .hamburger-sidebar { display: flex; }
+      aside { transform: translateX(-100%); }
+      aside.open { transform: translateX(0); }
+      main { margin-left: 0; padding: 20px 16px; }
+      .stat-row { grid-template-columns: repeat(2,1fr); }
+      .project-grid { grid-template-columns: 1fr; }
+      .side-widgets { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) {
+      .stat-row { grid-template-columns: repeat(2,1fr); gap: 12px; }
+      .quick-actions { flex-direction: column; }
+      .quick-btn { justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-logo">
+    <div class="hamburger-sidebar" id="sidebarToggle" onclick="toggleSidebar()" style="margin-right:10px">
+      <span></span><span></span><span></span>
+    </div>
+    <a href="../index.html" style="display:flex;align-items:center;gap:8px;text-decoration:none;"><img src="../assets/logo-rebook-ai.jpg" alt="ReBook AI" style="height:32px;border-radius:4px;"></a>
+  </div>
+  <div class="header-search">
+    <span class="search-icon">🔍</span>
+    <input type="text" placeholder="책 제목, 저자, 언어 검색...">
+  </div>
+  <div class="header-right">
+    <button class="header-icon-btn" title="알림">
+      🔔
+      <span class="notif-badge"></span>
+    </button>
+    <button class="header-icon-btn" title="도움말">❓</button>
+    <div class="avatar" title="프로필">U</div>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <aside id="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">메인</div>
+      <a href="dashboard.html" class="sidebar-item active"><span class="sidebar-icon">📊</span>대시보드</a>
+      <a href="library.html" class="sidebar-item"><span class="sidebar-icon">📖</span>내 서재</a>
+      <a href="settings.html" class="sidebar-item"><span class="sidebar-icon">⚙️</span>설정</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">번역</div>
+      <a href="upload.html" class="sidebar-item"><span class="sidebar-icon">⬆️</span>책 업로드</a>
+      <a href="progress.html" class="sidebar-item"><span class="sidebar-icon">🔄</span>번역 진행 상태</a>
+      <a href="result.html" class="sidebar-item"><span class="sidebar-icon">📋</span>번역 결과</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">콘텐츠 확장</div>
+      <a href="ai-content.html" class="sidebar-item"><span class="sidebar-icon">🤖</span>AI 확장 콘텐츠</a>
+      <a href="summary-studio.html" class="sidebar-item"><span class="sidebar-icon">🎨</span>요약 스튜디오</a>
+      <a href="gallery.html" class="sidebar-item"><span class="sidebar-icon">🖼️</span>이미지 갤러리</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">출판</div>
+      <a href="publish-edit.html" class="sidebar-item"><span class="sidebar-icon">📰</span>출판편집</a>
+      <a href="publish.html" class="sidebar-item"><span class="sidebar-icon">📤</span>공유/출판</a>
+      <a href="notes.html" class="sidebar-item"><span class="sidebar-icon">📝</span>지식 노트</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">도움말</div>
+      <a href="manual.html" class="sidebar-item"><span class="sidebar-icon">📚</span>매뉴얼</a>
+      <a href="architecture.html" class="sidebar-item"><span class="sidebar-icon">🏗️</span>구조도</a>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main>
+    <!-- WELCOME -->
+    <div class="welcome">
+      <h2>안녕하세요, 사용자님! 👋</h2>
+      <p>오늘도 ReBook AI와 함께 지식의 세계를 탐험하세요.</p>
+      <div class="welcome-date">📅 2026년 3월 27일 금요일 · Pro 플랜 이용 중</div>
+    </div>
+
+    <!-- STAT CARDS -->
+    <div class="stat-row">
+      <div class="stat-card">
+        <div class="stat-icon blue">📚</div>
+        <div>
+          <div class="stat-value">12</div>
+          <div class="stat-label">총 번역 책</div>
+          <div class="stat-change up">↑ 이번달 2권 추가</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon orange">🔄</div>
+        <div>
+          <div class="stat-value">3</div>
+          <div class="stat-label">진행 중</div>
+          <div class="stat-change neutral">처리 대기 0건</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green">✅</div>
+        <div>
+          <div class="stat-value">9</div>
+          <div class="stat-label">완료</div>
+          <div class="stat-change up">↑ 지난달 대비 +3</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon gold">🖼️</div>
+        <div>
+          <div class="stat-value">47</div>
+          <div class="stat-label">생성 이미지</div>
+          <div class="stat-change up">↑ 이번달 12장</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUICK ACTIONS -->
+    <div class="section-header">
+      <div class="section-title">⚡ 빠른 작업</div>
+    </div>
+    <div class="quick-actions">
+      <a href="upload.html" class="quick-btn quick-btn-primary">⬆️ 새 책 업로드</a>
+      <a href="progress.html" class="quick-btn quick-btn-secondary">▶️ 번역 재개</a>
+      <a href="gallery.html" class="quick-btn quick-btn-secondary">🖼️ 이미지 갤러리</a>
+      <a href="notes.html" class="quick-btn quick-btn-secondary">📝 지식 노트</a>
+    </div>
+
+    <!-- PROJECTS -->
+    <div class="section-header">
+      <div class="section-title">📂 최근 프로젝트</div>
+      <a href="library.html" class="section-link">전체 보기 →</a>
+    </div>
+    <div class="project-grid">
+
+      <div class="project-card">
+        <div class="project-header">
+          <div>
+            <div class="project-title">The Lean Startup</div>
+            <div class="project-lang">🇬🇧 영어 → 🇰🇷 한국어 · Eric Ries</div>
+          </div>
+          <span class="badge badge-ongoing">진행중</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill fill-blue" style="width: 85%"></div>
+        </div>
+        <div class="progress-label">
+          <span>챕터 9/11 완료</span>
+          <span style="color:#2980b9;font-weight:700">85%</span>
+        </div>
+        <div class="project-meta">
+          <div class="project-meta-item">📄 312페이지</div>
+          <div class="project-meta-item">🖼️ 18장 이미지</div>
+          <div class="project-meta-item">📝 24개 노트</div>
+        </div>
+      </div>
+
+      <div class="project-card">
+        <div class="project-header">
+          <div>
+            <div class="project-title">Thinking, Fast and Slow</div>
+            <div class="project-lang">🇬🇧 영어 → 🇰🇷 한국어 · Daniel Kahneman</div>
+          </div>
+          <span class="badge badge-done">완료</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill fill-green" style="width: 100%"></div>
+        </div>
+        <div class="progress-label">
+          <span>챕터 38/38 완료</span>
+          <span style="color:#27ae60;font-weight:700">100%</span>
+        </div>
+        <div class="project-meta">
+          <div class="project-meta-item">📄 499페이지</div>
+          <div class="project-meta-item">🖼️ 12장 이미지</div>
+          <div class="project-meta-item">📤 PDF 출판됨</div>
+        </div>
+      </div>
+
+      <div class="project-card">
+        <div class="project-header">
+          <div>
+            <div class="project-title">Der Prozess</div>
+            <div class="project-lang">🇩🇪 독일어 → 🇰🇷 한국어 · Franz Kafka</div>
+          </div>
+          <span class="badge badge-ongoing">진행중</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill fill-orange" style="width: 45%"></div>
+        </div>
+        <div class="progress-label">
+          <span>챕터 5/11 완료</span>
+          <span style="color:#e67e22;font-weight:700">45%</span>
+        </div>
+        <div class="project-meta">
+          <div class="project-meta-item">📄 228페이지</div>
+          <div class="project-meta-item">🖼️ 8장 이미지</div>
+          <div class="project-meta-item">📝 11개 노트</div>
+        </div>
+      </div>
+
+      <div class="project-card">
+        <div class="project-header">
+          <div>
+            <div class="project-title">Le Petit Prince</div>
+            <div class="project-lang">🇫🇷 프랑스어 → 🇰🇷 한국어 · Antoine de Saint-Exupéry</div>
+          </div>
+          <span class="badge badge-done">완료</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill fill-green" style="width: 100%"></div>
+        </div>
+        <div class="progress-label">
+          <span>챕터 27/27 완료</span>
+          <span style="color:#27ae60;font-weight:700">100%</span>
+        </div>
+        <div class="project-meta">
+          <div class="project-meta-item">📄 96페이지</div>
+          <div class="project-meta-item">🖼️ 9장 이미지</div>
+          <div class="project-meta-item">📤 EPUB 출판됨</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- BOTTOM ROW -->
+    <div class="bottom-row">
+
+      <!-- TIMELINE -->
+      <div class="timeline-card">
+        <div class="section-header" style="margin-bottom:20px">
+          <div class="section-title">🕐 최근 활동</div>
+          <a href="#" class="section-link">모두 보기 →</a>
+        </div>
+        <div class="timeline">
+
+          <div class="timeline-item">
+            <div class="tl-dot-wrap">
+              <div class="tl-dot blue">⬆️</div>
+              <div class="tl-line"></div>
+            </div>
+            <div class="tl-content">
+              <div class="tl-title">Der Prozess 챕터 5 번역 완료</div>
+              <div class="tl-desc">카프카의 심리 묘사 부분 AI 요약 및 개념 설명 생성됨</div>
+              <div class="tl-time">오늘 오전 10:24</div>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="tl-dot-wrap">
+              <div class="tl-dot gold">🖼️</div>
+              <div class="tl-line"></div>
+            </div>
+            <div class="tl-content">
+              <div class="tl-title">The Lean Startup — 이미지 3장 생성</div>
+              <div class="tl-desc">챕터 8: Build-Measure-Learn 사이클 개념도, 피봇 전략 다이어그램</div>
+              <div class="tl-time">오늘 오전 9:05</div>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="tl-dot-wrap">
+              <div class="tl-dot green">✅</div>
+              <div class="tl-line"></div>
+            </div>
+            <div class="tl-content">
+              <div class="tl-title">Le Petit Prince 번역 100% 완료</div>
+              <div class="tl-desc">EPUB 파일 생성 완료 · 총 27챕터 · 이미지 9장 포함</div>
+              <div class="tl-time">어제 오후 4:18</div>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="tl-dot-wrap">
+              <div class="tl-dot orange">📝</div>
+              <div class="tl-line"></div>
+            </div>
+            <div class="tl-content">
+              <div class="tl-title">Thinking, Fast and Slow — 노트 5개 추가</div>
+              <div class="tl-desc">챕터 34-36 핵심 인용구 하이라이트 및 메모 작성</div>
+              <div class="tl-time">어제 오후 2:44</div>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="tl-dot-wrap">
+              <div class="tl-dot navy">📤</div>
+            </div>
+            <div class="tl-content">
+              <div class="tl-title">Thinking, Fast and Slow — PDF 공유</div>
+              <div class="tl-desc">팀원 3명에게 이메일 공유 완료</div>
+              <div class="tl-time">2일 전 오전 11:30</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- SIDE WIDGETS -->
+      <div class="side-widgets">
+
+        <div class="widget">
+          <h3>💾 플랜 사용량</h3>
+          <div class="usage-row">
+            <div class="usage-item">
+              <div class="usage-label">
+                <span>번역 권수</span>
+                <span>12 / ∞</span>
+              </div>
+              <div class="usage-bar">
+                <div class="usage-fill" style="width:60%;background:linear-gradient(90deg,#2980b9,#5dade2)"></div>
+              </div>
+            </div>
+            <div class="usage-item">
+              <div class="usage-label">
+                <span>AI 이미지</span>
+                <span>47 / 100</span>
+              </div>
+              <div class="usage-bar">
+                <div class="usage-fill" style="width:47%;background:linear-gradient(90deg,#e8b931,#f5d76e)"></div>
+              </div>
+            </div>
+            <div class="usage-item">
+              <div class="usage-label">
+                <span>저장 공간</span>
+                <span>2.3GB / 10GB</span>
+              </div>
+              <div class="usage-bar">
+                <div class="usage-fill" style="width:23%;background:linear-gradient(90deg,#27ae60,#58d68d)"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="widget">
+          <h3>🌐 번역 언어 현황</h3>
+          <div class="lang-list">
+            <div class="lang-item">
+              <div class="lang-name">🇬🇧 영어</div>
+              <div class="lang-bar"><div class="lang-fill" style="width:75%"></div></div>
+              <div class="lang-count">9권</div>
+            </div>
+            <div class="lang-item">
+              <div class="lang-name">🇩🇪 독일어</div>
+              <div class="lang-bar"><div class="lang-fill" style="width:17%"></div></div>
+              <div class="lang-count">2권</div>
+            </div>
+            <div class="lang-item">
+              <div class="lang-name">🇫🇷 프랑스어</div>
+              <div class="lang-bar"><div class="lang-fill" style="width:8%"></div></div>
+              <div class="lang-count">1권</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+  }
+
+  // Animate progress bars on load
+  window.addEventListener('load', () => {
+    document.querySelectorAll('.progress-fill').forEach(bar => {
+      const w = bar.style.width;
+      bar.style.width = '0';
+      setTimeout(() => { bar.style.width = w; }, 100);
+    });
+  });
+
+  // Search input
+  document.querySelector('.header-search input').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.value.trim()) {
+      alert('검색 기능은 준비 중입니다: ' + e.target.value);
+    }
+  });
+</script>
+<script src="../js/gemini-client.js"></script>
+<script src="../js/chatbot-widget.js"></script>
+</body>
+</html>

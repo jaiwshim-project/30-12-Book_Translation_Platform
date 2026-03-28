@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>번역 진행 상태 - ReBook AI</title>
+<style>
+  :root {
+    --navy: #1a1a2e; --navy-mid: #16213e; --navy-light: #0f3460;
+    --gold: #e8b931; --gold-light: #f5cc5a;
+    --white: #ffffff; --gray-100: #f4f4f8; --gray-200: #e2e2ea;
+    --gray-400: #9999aa; --gray-600: #55556a;
+    --success: #2ecc71; --progress: #3498db; --warning: #f39c12;
+    --sidebar-w: 240px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: system-ui, -apple-system, sans-serif; background:var(--gray-100); color:var(--navy); display:flex; min-height:100vh; }
+
+  .sidebar { width:var(--sidebar-w); background:#16213e; min-height:100vh; position:fixed; top:0; left:0; display:flex; flex-direction:column; z-index:100; transition:transform 0.3s; }
+  .sidebar-logo { padding:20px 16px; border-bottom:1px solid rgba(232,185,49,0.2); display:flex; align-items:center; gap:10px; }
+  .logo-icon { font-size:24px; } .logo-text { color:var(--gold); font-weight:700; font-size:14px; line-height:1.3; }
+  .sidebar-section { padding:8px 0; }
+  .sidebar-label { font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:1px; color:rgba(255,255,255,0.7); padding:8px 16px 4px; }
+  .sidebar-item { display:flex; align-items:center; gap:10px; padding:10px 16px; color:rgba(255,255,255,0.9); text-decoration:none; font-size:13px; transition:all 0.2s; border-left:3px solid transparent; }
+  .sidebar-item:hover { background:rgba(255,255,255,0.05); color:var(--white); }
+  .sidebar-item.active { background:rgba(232,185,49,0.1); color:var(--gold); border-left-color:var(--gold); }
+  .sidebar-icon { font-size:16px; width:20px; text-align:center; }
+
+  .main { margin-left:var(--sidebar-w); flex:1; display:flex; flex-direction:column; }
+  .topbar { background:var(--white); border-bottom:1px solid var(--gray-200); padding:14px 24px; display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:50; }
+  .hamburger { display:none; flex-direction:column; gap:5px; cursor:pointer; padding:4px; background:none; border:none; }
+  .hamburger span { width:22px; height:2px; background:var(--navy); border-radius:2px; display:block; }
+  .topbar-info { flex:1; }
+  .page-title { font-size:18px; font-weight:700; color:var(--navy); }
+  .page-subtitle { font-size:12px; color:#555; }
+  .book-tag { background:rgba(26,26,46,0.07); padding:5px 12px; border-radius:20px; font-size:12px; font-weight:600; color:var(--navy); }
+  .content { padding:24px; flex:1; }
+  .overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:90; }
+
+  /* HERO ROW */
+  .hero-row { display:grid; grid-template-columns:280px 1fr; gap:20px; margin-bottom:20px; }
+
+  /* CIRCULAR PROGRESS */
+  .circle-card { background:var(--white); border-radius:16px; padding:28px 24px; border:1.5px solid rgba(232,185,49,0.2); display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 2px 12px rgba(0,0,0,0.06); }
+  .circle-wrap { position:relative; width:160px; height:160px; margin-bottom:16px; }
+  .circle-svg { transform:rotate(-90deg); }
+  .circle-track { fill:none; stroke:var(--gray-200); stroke-width:12; }
+  .circle-fill { fill:none; stroke:url(#goldGrad); stroke-width:12; stroke-linecap:round; transition:stroke-dashoffset 1s ease; }
+  .circle-label { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .circle-pct { font-size:36px; font-weight:800; color:var(--navy); }
+  .circle-sub { font-size:11px; color:#555; }
+  .circle-title { font-size:15px; font-weight:700; color:var(--navy); margin-bottom:4px; text-align:center; }
+  .circle-desc { font-size:12px; color:#555; text-align:center; }
+
+  /* STAGE CARDS */
+  .stages-card { background:var(--white); border-radius:16px; padding:24px; border:1.5px solid rgba(232,185,49,0.2); box-shadow:0 2px 12px rgba(0,0,0,0.06); }
+  .stages-title { font-size:15px; font-weight:700; color:var(--navy); margin-bottom:16px; }
+  .stage-list { display:flex; flex-direction:column; gap:12px; }
+  .stage-item { display:flex; align-items:center; gap:14px; padding:12px 16px; border-radius:12px; border:1.5px solid transparent; transition:all 0.2s; }
+  .stage-item.done { background:rgba(46,204,113,0.05); border-color:rgba(46,204,113,0.2); }
+  .stage-item.running { background:rgba(232,185,49,0.06); border-color:rgba(232,185,49,0.3); }
+  .stage-item.waiting { background:var(--gray-100); }
+  .stage-icon { font-size:22px; width:36px; height:36px; display:flex; align-items:center; justify-content:center; border-radius:50%; flex-shrink:0; }
+  .si-done { background:rgba(46,204,113,0.15); }
+  .si-running { background:rgba(232,185,49,0.15); animation:pulse 1.5s infinite; }
+  .si-waiting { background:var(--gray-200); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+  .stage-info { flex:1; }
+  .stage-name { font-size:13px; font-weight:700; color:var(--navy); margin-bottom:2px; }
+  .stage-desc { font-size:11px; color:#555; }
+  .stage-status { font-size:11px; font-weight:600; flex-shrink:0; }
+  .ss-done { color:var(--success); }
+  .ss-running { color:var(--gold); }
+  .ss-waiting { color:#666; }
+  .mini-bar { height:4px; background:var(--gray-200); border-radius:4px; margin-top:6px; overflow:hidden; }
+  .mini-fill { height:100%; background:linear-gradient(90deg,var(--gold),var(--gold-light)); border-radius:4px; transition:width 0.5s; }
+
+  /* INFO ROW */
+  .info-row { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:20px; }
+  .info-card { background:var(--white); border-radius:14px; padding:18px; border:1.5px solid rgba(232,185,49,0.2); box-shadow:0 2px 12px rgba(0,0,0,0.06); }
+  .info-label { font-size:11px; color:#555; margin-bottom:6px; }
+  .info-val { font-size:20px; font-weight:800; color:var(--navy); }
+  .info-sub { font-size:11px; color:#555; margin-top:2px; }
+
+  /* CHAPTER TABLE */
+  .table-card { background:var(--white); border-radius:16px; padding:24px; border:1.5px solid var(--gray-200); margin-bottom:20px; }
+  .table-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+  .table-title { font-size:15px; font-weight:700; color:var(--navy); }
+  .table-scroll { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; padding:10px 12px; background:var(--gray-100); color:var(--gray-600); font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; }
+  th:first-child { border-radius:8px 0 0 8px; }
+  th:last-child { border-radius:0 8px 8px 0; }
+  td { padding:11px 12px; border-bottom:1px solid var(--gray-200); color:var(--navy); vertical-align:middle; }
+  tr:last-child td { border-bottom:none; }
+  tr:hover td { background:rgba(232,185,49,0.03); }
+  .ch-badge { font-size:10px; font-weight:700; padding:3px 8px; border-radius:20px; }
+  .ch-done { background:rgba(46,204,113,0.12); color:#27ae60; }
+  .ch-running { background:rgba(232,185,49,0.15); color:#d4a017; }
+  .ch-waiting { background:rgba(150,150,170,0.12); color:var(--gray-600); }
+  .ch-error { background:rgba(231,76,60,0.12); color:#c0392b; }
+  .ch-bar { height:5px; background:var(--gray-200); border-radius:5px; overflow:hidden; min-width:80px; }
+  .ch-fill { height:100%; border-radius:5px; }
+
+  /* LOG */
+  .log-card { background:var(--white); border-radius:16px; padding:24px; border:1.5px solid var(--gray-200); }
+  .log-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+  .log-title { font-size:15px; font-weight:700; color:var(--navy); }
+  .log-clear { background:none; border:1.5px solid var(--gray-200); padding:5px 12px; border-radius:6px; font-size:11px; color:var(--gray-600); cursor:pointer; }
+  .log-clear:hover { border-color:var(--gold); color:var(--gold); }
+  .log-box { background:var(--navy); border-radius:10px; padding:16px; height:220px; overflow-y:auto; font-family:monospace; font-size:12px; line-height:1.7; }
+  .log-line { margin-bottom:2px; }
+  .log-time { color:var(--gray-400); }
+  .log-info { color:#5dade2; }
+  .log-success { color:var(--success); }
+  .log-warn { color:var(--warning); }
+  .log-process { color:var(--gold); }
+
+  @media(max-width:900px){
+    .hero-row { grid-template-columns:1fr; }
+    .info-row { grid-template-columns:repeat(2,1fr); }
+  }
+  @media(max-width:768px){
+    .sidebar { transform:translateX(-100%); }
+    .sidebar.open { transform:translateX(0); }
+    .overlay.show { display:block; }
+    .main { margin-left:0; }
+    .hamburger { display:flex; }
+    .info-row { grid-template-columns:1fr 1fr; }
+    .content { padding:16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <img src="../assets/logo-rebook-ai.jpg" alt="ReBook AI" style="height:36px; border-radius:6px;">
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">메인</div>
+    <a href="dashboard.html" class="sidebar-item"><span class="sidebar-icon">📊</span> 대시보드</a>
+    <a href="library.html" class="sidebar-item"><span class="sidebar-icon">📖</span> 내 서재</a>
+    <a href="settings.html" class="sidebar-item"><span class="sidebar-icon">⚙️</span> 설정</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">번역</div>
+    <a href="upload.html" class="sidebar-item"><span class="sidebar-icon">⬆️</span> 책 업로드</a>
+    <a href="progress.html" class="sidebar-item active"><span class="sidebar-icon">🔄</span> 번역 진행 상태</a>
+    <a href="result.html" class="sidebar-item"><span class="sidebar-icon">📋</span> 번역 결과</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">콘텐츠 확장</div>
+    <a href="ai-content.html" class="sidebar-item"><span class="sidebar-icon">🤖</span> AI 확장 콘텐츠</a>
+    <a href="summary-studio.html" class="sidebar-item"><span class="sidebar-icon">🎨</span> 요약 스튜디오</a>
+    <a href="gallery.html" class="sidebar-item"><span class="sidebar-icon">🖼️</span> 이미지 갤러리</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">출판</div>
+    <a href="publish-edit.html" class="sidebar-item"><span class="sidebar-icon">📰</span> 출판편집</a>
+    <a href="publish.html" class="sidebar-item"><span class="sidebar-icon">📤</span> 공유/출판</a>
+    <a href="notes.html" class="sidebar-item"><span class="sidebar-icon">📝</span> 지식 노트</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">도움말</div>
+    <a href="manual.html" class="sidebar-item"><span class="sidebar-icon">📚</span> 매뉴얼</a>
+    <a href="architecture.html" class="sidebar-item"><span class="sidebar-icon">🏗️</span> 구조도</a>
+  </div>
+</nav>
+
+<main class="main">
+  <div id="apiKeyWarning" style="display:none; background:#ff6b35; color:white; padding:12px 20px; text-align:center; font-size:13px;">
+    ⚠️ Gemini API 키가 설정되지 않았습니다. <a href="settings.html" style="color:#fff;text-decoration:underline;">설정 페이지</a>에서 API 키를 입력해주세요.
+  </div>
+  <div class="topbar">
+    <button class="hamburger" aria-label="메뉴 열기/닫기" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+    <div class="topbar-info">
+      <div class="page-title">🔄 번역 진행 상태</div>
+      <div class="page-subtitle">실시간 번역 진행 현황</div>
+    </div>
+    <span class="book-tag" id="bookTag">📕 로딩 중...</span>
+  </div>
+
+  <div class="content">
+
+    <!-- Hero Row -->
+    <div class="hero-row">
+      <!-- Circle Progress -->
+      <div class="circle-card">
+        <div class="circle-wrap">
+          <svg class="circle-svg" width="160" height="160" viewBox="0 0 160 160">
+            <defs>
+              <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" style="stop-color:#e8b931"/>
+                <stop offset="100%" style="stop-color:#f5cc5a"/>
+              </linearGradient>
+            </defs>
+            <circle class="circle-track" cx="80" cy="80" r="66"/>
+            <circle class="circle-fill" id="circleFill" cx="80" cy="80" r="66"
+              stroke-dasharray="414.69" stroke-dashoffset="414.69" />
+          </svg>
+          <div class="circle-label">
+            <div class="circle-pct" id="circlePct">0%</div>
+            <div class="circle-sub">전체 진행률</div>
+          </div>
+        </div>
+        <div class="circle-title" id="circleTitle">대기 중</div>
+        <div class="circle-desc" id="circleDesc">번역 시작 버튼을 눌러주세요</div>
+      </div>
+
+      <!-- Stages -->
+      <div class="stages-card">
+        <div class="stages-title">번역 단계별 상태</div>
+        <div class="stage-list">
+          <div class="stage-item done" id="stageAnalysis">
+            <div class="stage-icon si-done">📄</div>
+            <div class="stage-info">
+              <div class="stage-name">파일 분석</div>
+              <div class="stage-desc" id="stageAnalysisDesc">PDF 파싱 완료</div>
+            </div>
+            <div class="stage-status ss-done">✅ 완료</div>
+          </div>
+          <div class="stage-item done" id="stageStruct">
+            <div class="stage-icon si-done">📚</div>
+            <div class="stage-info">
+              <div class="stage-name">구조 추출</div>
+              <div class="stage-desc" id="stageStructDesc">챕터 구조 분석 완료</div>
+            </div>
+            <div class="stage-status ss-done">✅ 완료</div>
+          </div>
+          <div class="stage-item waiting" id="stageTrans">
+            <div class="stage-icon si-waiting" id="stageTransIcon">🌐</div>
+            <div class="stage-info">
+              <div class="stage-name">AI 번역</div>
+              <div class="stage-desc" id="stageTransDesc">Gemini API · 번역 대기 중</div>
+              <div class="mini-bar"><div class="mini-fill" id="transFill" style="width:0%"></div></div>
+            </div>
+            <div class="stage-status ss-waiting" id="transStatus">⏳ 대기</div>
+          </div>
+          <div class="stage-item waiting" id="stageContent">
+            <div class="stage-icon si-waiting">✨</div>
+            <div class="stage-info">
+              <div class="stage-name">콘텐츠 확장</div>
+              <div class="stage-desc">요약 · 키워드 · 질문 생성</div>
+            </div>
+            <div class="stage-status ss-waiting" id="contentStatus">⏳ 대기</div>
+          </div>
+        </div>
+        <div style="margin-top:16px; display:flex; gap:10px;">
+          <button id="btnStart" onclick="startTranslation()" style="flex:1; padding:12px; background:var(--gold); color:var(--navy); border:none; border-radius:10px; font-size:14px; font-weight:700; cursor:pointer;">🚀 번역 시작</button>
+          <button id="btnResult" onclick="window.location.href='result.html'" style="flex:1; padding:12px; background:var(--success); color:white; border:none; border-radius:10px; font-size:14px; font-weight:700; cursor:pointer; display:none;">📋 결과 보기</button>
+        </div>
+        <a href="result.html" id="liveResultLink" style="display:none; margin-top:12px; color:#e8b931; font-size:13px; text-decoration:underline; text-align:center;">
+          📋 이미 번역된 챕터 먼저 확인하기 →
+        </a>
+      </div>
+    </div>
+
+    <!-- Info Row -->
+    <div class="info-row">
+      <div class="info-card">
+        <div class="info-label">📄 파일 정보</div>
+        <div class="info-val" id="infoPages">-</div>
+        <div class="info-sub" id="infoFileName">파일명 로딩 중</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">📚 챕터 수</div>
+        <div class="info-val" id="infoChapters">-</div>
+        <div class="info-sub" id="infoLang">언어 감지 중</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">✅ 완료된 챕터</div>
+        <div class="info-val" id="infoDone">0</div>
+        <div class="info-sub" id="infoStatus">번역 대기 중</div>
+      </div>
+    </div>
+
+    <!-- Chapter Table -->
+    <div class="table-card">
+      <div class="table-header">
+        <div class="table-title">챕터별 진행 상태</div>
+        <div style="font-size:12px;color:var(--gray-400)" id="tableSubtitle">로딩 중...</div>
+      </div>
+      <div class="table-scroll">
+        <table id="chapterTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>챕터 제목</th>
+              <th>상태</th>
+              <th>진행률</th>
+              <th>단어 수</th>
+              <th>소요 시간</th>
+              <th>미리보기</th>
+            </tr>
+          </thead>
+          <tbody id="chapterBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Log -->
+    <div class="log-card">
+      <div class="log-header">
+        <div class="log-title">📟 실시간 로그</div>
+        <button class="log-clear" onclick="clearLog()">로그 지우기</button>
+      </div>
+      <div class="log-box" id="logBox"></div>
+    </div>
+
+  </div>
+</main>
+
+<script>
+// ===== 상수 =====
+const STATUS_MAP = {
+  done:    '<span class="ch-badge ch-done">완료</span>',
+  running: '<span class="ch-badge ch-running">번역 중</span>',
+  waiting: '<span class="ch-badge ch-waiting">대기</span>',
+  error:   '<span class="ch-badge ch-error">오류</span>'
+};
+const FILL_MAP = {
+  done:    'background:var(--success)',
+  running: 'background:linear-gradient(90deg,var(--gold),var(--gold-light))',
+  waiting: 'background:var(--gray-400)',
+  error:   'background:#e74c3c'
+};
+
+// ===== 상태 =====
+let projectData = null;
+let chapterRows = [];   // { n, title, status, prog, words, time, startTime }
+let isTranslating = false;
+
+// ===== 초기화 =====
+function init() {
+  // localStorage에서 프로젝트 로드
+  const raw = localStorage.getItem('current_project');
+  if (!raw) {
+    addLog(now(), 'warn', '저장된 프로젝트가 없습니다. 먼저 책을 업로드해주세요.');
+    document.getElementById('bookTag').textContent = '📕 프로젝트 없음';
+    document.getElementById('btnStart').disabled = true;
+    document.getElementById('btnStart').style.opacity = '0.5';
+    renderTable();
+    return;
+  }
+
+  projectData = JSON.parse(raw);
+  const bs = projectData.bookStructure;
+
+  // 상단 태그
+  document.getElementById('bookTag').textContent = '📕 ' + (projectData.fileName || '알 수 없음');
+
+  // 단계 설명 업데이트
+  document.getElementById('stageAnalysisDesc').textContent =
+    `PDF 파싱 완료 · ${bs.totalPages || 0}페이지`;
+  document.getElementById('stageStructDesc').textContent =
+    `${bs.chapters ? bs.chapters.length : 0}챕터 구조 분석 완료`;
+  document.getElementById('stageTransDesc').textContent =
+    `Gemini API · ${getLangName(bs.language)} → 한국어`;
+
+  // 정보 카드
+  document.getElementById('infoPages').textContent = (bs.totalPages || '-') + 'p';
+  document.getElementById('infoFileName').textContent = projectData.fileName || '-';
+  document.getElementById('infoChapters').textContent = (bs.chapters ? bs.chapters.length : 0) + '개';
+  document.getElementById('infoLang').textContent = '원본 언어: ' + getLangName(bs.language);
+  document.getElementById('infoDone').textContent = '0';
+  document.getElementById('infoStatus').textContent = '번역 대기 중';
+
+  // 챕터 rows 초기화
+  chapterRows = (bs.chapters || []).map((ch, i) => ({
+    n: i + 1,
+    title: ch.title || `챕터 ${i + 1}`,
+    status: 'waiting',
+    prog: 0,
+    words: ch.wordCount || 0,
+    time: '-'
+  }));
+
+  document.getElementById('tableSubtitle').textContent =
+    `총 ${chapterRows.length}챕터`;
+
+  // API 키 경고
+  const apiKey = localStorage.getItem('gemini_api_key') || '';
+  if (!apiKey) {
+    document.getElementById('apiKeyWarning').style.display = 'block';
+  }
+
+  renderTable();
+  addLog(now(), 'info', `프로젝트 로드 완료: ${projectData.fileName} (${bs.totalPages || 0}p, ${chapterRows.length}챕터)`);
+  addLog(now(), 'success', `원본 언어 감지: ${getLangName(bs.language)}`);
+}
+
+// ===== 번역 시작 =====
+async function startTranslation() {
+  if (isTranslating) return;
+  if (!projectData) {
+    alert('프로젝트가 로드되지 않았습니다.');
+    return;
+  }
+
+  const apiKey = localStorage.getItem('gemini_api_key');
+  if (!apiKey) {
+    document.getElementById('apiKeyWarning').style.display = 'block';
+    alert('Gemini API 키를 먼저 설정해주세요.');
+    return;
+  }
+
+  isTranslating = true;
+  document.getElementById('btnStart').disabled = true;
+  document.getElementById('btnStart').textContent = '🔄 번역 중...';
+
+  // 번역 단계 UI → running
+  setStageRunning('stageTrans', '번역 진행 중...');
+  addLog(now(), 'process', '번역 엔진 초기화 중...');
+
+  try {
+    // gemini-client는 localStorage의 gemini_api_key를 자동으로 사용함
+    // 챕터 시작 시간 추적
+    const chapterStartTimes = {};
+
+    // translation-engine 콜백 등록
+    window.translationEngine.onProgress((pct, info) => {
+      updateCircle(pct);
+      document.getElementById('transFill').style.width = pct + '%';
+      document.getElementById('transStatus').textContent = `🔄 ${pct}%`;
+      if (info && info.message) {
+        addLog(now(), 'info', info.message);
+      }
+      // 현재 처리 중인 챕터 rows 업데이트
+      if (info && typeof info.chapterIndex === 'number') {
+        const idx = info.chapterIndex;
+        if (chapterRows[idx] && chapterRows[idx].status === 'waiting') {
+          chapterRows[idx].status = 'running';
+          chapterRows[idx].prog = 0;
+          chapterStartTimes[idx] = Date.now();
+          addLog(now(), 'process', `[CH${String(idx+1).padStart(2,'0')}] "${chapterRows[idx].title}" 번역 시작`);
+        }
+        if (info.sectionProgress !== undefined) {
+          chapterRows[idx].prog = info.sectionProgress;
+        }
+      }
+      renderTable();
+    });
+
+    window.translationEngine.onChapterComplete((idx, translatedChapter) => {
+      if (chapterRows[idx]) {
+        chapterRows[idx].status = 'done';
+        chapterRows[idx].prog = 100;
+        const elapsed = chapterStartTimes[idx]
+          ? Math.round((Date.now() - chapterStartTimes[idx]) / 1000)
+          : 0;
+        chapterRows[idx].time = elapsed > 0
+          ? `${Math.floor(elapsed/60)}분 ${elapsed%60}초`
+          : '-';
+        // 다음 챕터를 running으로
+        if (chapterRows[idx + 1] && chapterRows[idx + 1].status === 'waiting') {
+          chapterRows[idx + 1].status = 'running';
+          chapterRows[idx + 1].prog = 0;
+          chapterStartTimes[idx + 1] = Date.now();
+          addLog(now(), 'process', `[CH${String(idx+2).padStart(2,'0')}] "${chapterRows[idx+1].title}" 번역 시작`);
+        }
+      }
+      // 첫 챕터 완료 시 실시간 결과 링크 표시
+      if (idx === 0) {
+        const liveLink = document.getElementById('liveResultLink');
+        if (liveLink) liveLink.style.display = 'block';
+      }
+      updateInfoDone();
+      addLog(now(), 'success', `[CH${String(idx+1).padStart(2,'0')}] "${translatedChapter.title || ''}" 번역 완료`);
+      renderTable();
+    });
+
+    // 첫 챕터 running 표시
+    if (chapterRows.length > 0) {
+      chapterRows[0].status = 'running';
+      chapterStartTimes[0] = Date.now();
+      addLog(now(), 'process', `[CH01] "${chapterRows[0].title}" 번역 시작`);
+      renderTable();
+    }
+
+    // translation-engine.js의 translateBook 호출
+    const translatedBook = await window.translationEngine.translateBook(
+      projectData.bookStructure,
+      {
+        style: projectData.settings.style || 'natural',
+        fromLang: projectData.settings.sourceLang || 'english',
+        toLang: 'korean'
+      }
+    );
+
+    // 번역 완료 처리
+    projectData.translatedBook = translatedBook;
+    projectData.status = 'translation_complete';
+    localStorage.setItem('current_project', JSON.stringify(projectData));
+
+    // 콘텐츠 확장 단계 완료 처리
+    setStageRunning('stageContent', '콘텐츠 확장 완료');
+    document.getElementById('contentStatus').textContent = '✅ 완료';
+    document.getElementById('stageContent').className = 'stage-item done';
+
+    setStageRunning('stageTrans', '번역 완료');
+    document.getElementById('transStatus').textContent = '✅ 완료';
+    document.getElementById('stageTrans').className = 'stage-item done';
+    document.getElementById('stageTransIcon').textContent = '🌐';
+
+    updateCircle(100);
+    document.getElementById('circleTitle').textContent = '번역 완료!';
+    document.getElementById('circleDesc').textContent = `전체 ${chapterRows.length}챕터 완료`;
+    document.getElementById('infoStatus').textContent = '번역 완료!';
+
+    addLog(now(), 'success', `🎉 모든 챕터 번역 완료! localStorage에 저장되었습니다.`);
+
+    document.getElementById('btnStart').style.display = 'none';
+    document.getElementById('btnResult').style.display = 'block';
+
+  } catch (err) {
+    console.error('번역 오류:', err);
+    addLog(now(), 'warn', '번역 중 오류 발생: ' + err.message);
+    document.getElementById('btnStart').disabled = false;
+    document.getElementById('btnStart').textContent = '🚀 번역 재시도';
+    isTranslating = false;
+  }
+}
+
+// ===== UI 헬퍼 =====
+function updateCircle(pct) {
+  const circumference = 414.69;
+  const offset = circumference - (pct / 100) * circumference;
+  document.getElementById('circleFill').style.strokeDashoffset = offset;
+  document.getElementById('circlePct').textContent = pct + '%';
+}
+
+function updateInfoDone() {
+  const doneCount = chapterRows.filter(c => c.status === 'done').length;
+  document.getElementById('infoDone').textContent = doneCount;
+  document.getElementById('tableSubtitle').textContent =
+    `${chapterRows.length}챕터 중 ${doneCount} 완료`;
+}
+
+function setStageRunning(stageId, desc) {
+  const el = document.getElementById(stageId);
+  if (!el) return;
+  el.className = 'stage-item running';
+  const iconEl = el.querySelector('.stage-icon');
+  if (iconEl) { iconEl.className = 'stage-icon si-running'; }
+  const descEl = el.querySelector('.stage-desc');
+  if (descEl && desc) descEl.textContent = desc;
+}
+
+function renderTable() {
+  document.getElementById('chapterBody').innerHTML = chapterRows.map((c, i) => `
+    <tr>
+      <td style="color:var(--gray-400);font-size:12px;">${c.n}</td>
+      <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${c.title}</td>
+      <td>${STATUS_MAP[c.status] || ''}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="ch-bar"><div class="ch-fill" style="width:${c.prog}%;${FILL_MAP[c.status]}"></div></div>
+          <span style="font-size:11px;color:var(--gray-400);min-width:28px">${c.prog}%</span>
+        </div>
+      </td>
+      <td style="color:var(--gray-400);font-size:12px;">${c.words ? c.words.toLocaleString() : '-'}</td>
+      <td style="color:var(--gray-400);font-size:12px;">${c.time}</td>
+      <td>
+        ${c.status === 'done'
+          ? `<button onclick="previewChapter(${i})" style="background:var(--gold);color:var(--navy);border:none;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;">👁️ 보기</button>`
+          : c.status === 'running'
+            ? `<span style="font-size:11px;color:var(--gold);">번역중...</span>`
+            : `<span style="font-size:11px;color:var(--gray-400);">대기</span>`
+        }
+      </td>
+    </tr>
+  `).join('');
+}
+
+function previewChapter(chapterIndex) {
+  const raw = localStorage.getItem('current_project');
+  if (!raw) { alert('프로젝트 데이터를 찾을 수 없습니다.'); return; }
+
+  const project = JSON.parse(raw);
+  const translatedBook = project.translatedBook;
+  if (!translatedBook || !translatedBook.chapters[chapterIndex]) {
+    alert('이 챕터의 번역 결과가 아직 없습니다.');
+    return;
+  }
+
+  const chapter = translatedBook.chapters[chapterIndex];
+  const translatedText = chapter.sections
+    ? chapter.sections.map(s => s.translatedContent || '').join('\n\n')
+    : '';
+  const originalText = chapter.sections
+    ? chapter.sections.map(s => s.originalContent || s.content || '').join('\n\n')
+    : '';
+
+  // 모달 표시
+  const modal = document.getElementById('previewModal');
+  document.getElementById('previewTitle').textContent = chapter.title || `챕터 ${chapterIndex + 1}`;
+  document.getElementById('previewOriginal').textContent = originalText.substring(0, 2000) + (originalText.length > 2000 ? '...' : '');
+  document.getElementById('previewTranslated').textContent = translatedText.substring(0, 3000) + (translatedText.length > 3000 ? '...' : '');
+  document.getElementById('previewWordCount').textContent = `원문 ${originalText.length}자 → 번역 ${translatedText.length}자`;
+  modal.style.display = 'flex';
+}
+
+function closePreview() {
+  document.getElementById('previewModal').style.display = 'none';
+}
+
+function goToResult() {
+  window.location.href = 'result.html';
+}
+
+function addLog(time, type, msg) {
+  const TYPE_MAP = { info:'log-info', success:'log-success', warn:'log-warn', process:'log-process' };
+  const box = document.getElementById('logBox');
+  const line = document.createElement('div');
+  line.className = 'log-line';
+  line.innerHTML = `<span class="log-time">[${time}]</span> <span class="${TYPE_MAP[type] || 'log-info'}">${msg}</span>`;
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+}
+
+function clearLog() {
+  document.getElementById('logBox').innerHTML = '<div class="log-line"><span class="log-info">로그가 지워졌습니다.</span></div>';
+}
+
+function now() {
+  return new Date().toTimeString().slice(0, 8);
+}
+
+function getLangName(code) {
+  const names = { english:'영어', japanese:'일본어', chinese:'중국어', korean:'한국어', german:'독일어', french:'프랑스어', spanish:'스페인어', russian:'러시아어', arabic:'아랍어', unknown:'알 수 없음' };
+  return names[code] || code || '알 수 없음';
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('show');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+
+// ===== 실행 =====
+init();
+</script>
+<!-- 미리보기 모달 -->
+<div id="previewModal" style="display:none; position:fixed; inset:0; z-index:9000; background:rgba(0,0,0,0.7); align-items:center; justify-content:center; padding:20px;">
+  <div style="background:#fff; border-radius:16px; width:100%; max-width:900px; max-height:85vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+    <!-- 모달 헤더 -->
+    <div style="background:linear-gradient(135deg, #1a1a2e, #16213e); padding:20px 24px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0;">
+      <div>
+        <div style="color:#e8b931; font-size:11px; font-weight:600; letter-spacing:1px; margin-bottom:4px;">📖 실시간 미리보기</div>
+        <div id="previewTitle" style="color:#fff; font-size:18px; font-weight:700;">챕터 제목</div>
+        <div id="previewWordCount" style="color:rgba(255,255,255,0.5); font-size:12px; margin-top:4px;"></div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button onclick="goToResult()" style="background:#e8b931; color:#1a1a2e; border:none; border-radius:8px; padding:8px 16px; font-size:13px; font-weight:600; cursor:pointer;">📋 전체 결과 보기</button>
+        <button onclick="closePreview()" style="background:rgba(255,255,255,0.1); color:#fff; border:none; border-radius:8px; padding:8px 12px; font-size:18px; cursor:pointer;">✕</button>
+      </div>
+    </div>
+    <!-- 모달 본문: 2열 비교 -->
+    <div style="display:grid; grid-template-columns:1fr 1fr; flex:1; overflow:hidden;">
+      <div style="padding:20px; overflow-y:auto; border-right:1px solid #e8e8f0;">
+        <div style="font-size:11px; font-weight:700; color:#e8b931; letter-spacing:1px; margin-bottom:12px; text-transform:uppercase;">ORIGINAL 원문</div>
+        <div id="previewOriginal" style="font-size:14px; line-height:1.8; color:#555; white-space:pre-wrap;"></div>
+      </div>
+      <div style="padding:20px; overflow-y:auto; background:#fafafa;">
+        <div style="font-size:11px; font-weight:700; color:#2ecc71; letter-spacing:1px; margin-bottom:12px; text-transform:uppercase;">한국어 번역</div>
+        <div id="previewTranslated" style="font-size:14px; line-height:1.8; color:#333; white-space:pre-wrap;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../js/gemini-client.js"></script>
+<script src="../js/translation-engine.js"></script>
+<script src="../js/chatbot-widget.js"></script>
+</body>
+</html>

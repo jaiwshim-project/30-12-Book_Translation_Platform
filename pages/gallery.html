@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>이미지 갤러리 - ReBook AI</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #1a1a2e;
+    --navy-light: #16213e;
+    --navy-mid: #0f3460;
+    --gold: #e8b931;
+    --gold-light: #f5d06a;
+    --white: #ffffff;
+    --text-main: #e8e8f0;
+    --text-sub: #a0a0b8;
+    --sidebar-w: 240px;
+    --radius: 12px;
+  }
+
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #f4f5f9;
+    color: #333;
+    display: flex;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== SIDEBAR ===== */
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--navy-light);
+    border-right: 1px solid rgba(232,185,49,0.15);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 100;
+    transition: transform 0.3s ease;
+  }
+  .sidebar-logo {
+    padding: 16px; border-bottom: 1px solid rgba(232,185,49,0.2);
+    display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+  }
+  .sidebar-logo .logo-icon { font-size: 22px; }
+  .sidebar-logo .logo-text { color: var(--gold); font-weight: 700; font-size: 13px; line-height: 1.3; }
+  .sidebar-section { margin-bottom: 6px; }
+  .sidebar-label {
+    font-size: 0.7rem; font-weight: 700; color: rgba(255,255,255,0.55);
+    letter-spacing: 1.5px; text-transform: uppercase;
+    padding: 0 20px 8px; margin-top: 12px;
+  }
+  .sidebar-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 20px; color: rgba(255,255,255,0.9);
+    text-decoration: none; font-size: 0.9rem;
+    transition: all 0.2s; border-left: 3px solid transparent;
+  }
+  .sidebar-item:hover { color: var(--white); background: rgba(255,255,255,0.06); }
+  .sidebar-item.active { color: var(--gold); background: rgba(232,185,49,0.1); border-left-color: var(--gold); }
+  .sidebar-icon { font-size: 1rem; width: 20px; text-align: center; }
+
+  /* ===== MAIN ===== */
+  .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* ===== TOPBAR ===== */
+  .topbar {
+    background: #ffffff;
+    border-bottom: 1px solid #e2e2ea;
+    padding: 16px 28px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 16px; }
+  .hamburger { display: none; background: none; border: none; cursor: pointer; flex-direction: column; gap: 5px; padding: 4px; }
+  .hamburger span { display: block; width: 22px; height: 2px; background: var(--text-main); border-radius: 2px; }
+  .page-title { font-size: 20px; font-weight: 700; color: #333; }
+  .page-title span { color: var(--gold); }
+  .topbar-right { display: flex; align-items: center; gap: 10px; }
+  .badge-count {
+    background: rgba(232,185,49,0.15); color: var(--gold);
+    border: 1px solid rgba(232,185,49,0.3);
+    padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+  }
+  .btn-gen {
+    background: var(--gold); color: var(--navy); border: none;
+    padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;
+  }
+  .btn-gen:hover { background: var(--gold-light); transform: translateY(-1px); }
+
+  /* ===== CONTENT ===== */
+  .content { flex: 1; padding: 28px; display: flex; flex-direction: column; gap: 20px; }
+
+  /* Filter Bar */
+  .filter-bar {
+    background: #ffffff;
+    border: 1.5px solid rgba(232,185,49,0.15);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .filter-label { font-size: 12.5px; font-weight: 600; color: #555; white-space: nowrap; }
+  .filter-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .filter-tab {
+    background: #f0f0f5;
+    border: 1px solid #e0e0e8;
+    color: #555;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .filter-tab:hover { background: rgba(232,185,49,0.1); color: var(--gold-light); }
+  .filter-tab.active { background: rgba(232,185,49,0.2); color: var(--gold); border-color: rgba(232,185,49,0.4); font-weight: 700; }
+  .filter-sep { flex: 1; }
+  .view-btns { display: flex; gap: 6px; }
+  .view-btn {
+    background: #f0f0f5; border: 1px solid #e0e0e8;
+    color: #555; width: 34px; height: 34px; border-radius: 7px;
+    cursor: pointer; font-size: 14px; transition: all 0.2s; display: flex; align-items: center; justify-content: center;
+  }
+  .view-btn.active { background: rgba(232,185,49,0.2); color: var(--gold); border-color: rgba(232,185,49,0.4); }
+
+  /* Gallery Grid */
+  .gallery-grid {
+    columns: 3;
+    column-gap: 18px;
+  }
+  .gallery-grid.grid-2 { columns: 2; }
+  .gallery-grid.grid-4 { columns: 4; }
+
+  .gallery-card {
+    break-inside: avoid;
+    margin-bottom: 18px;
+    background: #ffffff;
+    border: 1.5px solid rgba(232,185,49,0.15);
+    border-radius: var(--radius);
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+  }
+  .gallery-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(232,185,49,0.4);
+    box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+  }
+  .gallery-card:hover .card-overlay { opacity: 1; }
+
+  /* Image Placeholder */
+  .img-placeholder {
+    width: 100%;
+    display: block;
+    position: relative;
+    overflow: hidden;
+  }
+  .img-placeholder::after {
+    content: attr(data-icon);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: clamp(28px, 5vw, 42px);
+    filter: drop-shadow(0 2px 6px rgba(0,0,0,0.4));
+    pointer-events: none;
+  }
+
+  .card-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(26,26,46,0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .overlay-btn {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: var(--white);
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 16px;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .overlay-btn:hover { background: var(--gold); border-color: var(--gold); color: var(--navy); }
+
+  .card-info { padding: 12px 14px; }
+  .card-info-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+  .card-img-title { font-size: 13px; font-weight: 600; color: #333; line-height: 1.4; }
+  .type-badge {
+    flex-shrink: 0;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .badge-concept { background: rgba(99,102,241,0.3); color: #a5b4fc; border: 1px solid rgba(99,102,241,0.4); }
+  .badge-diagram { background: rgba(232,185,49,0.2); color: var(--gold); border: 1px solid rgba(232,185,49,0.35); }
+  .badge-scene { background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.35); }
+  .badge-info { background: rgba(244,63,94,0.2); color: #fda4af; border: 1px solid rgba(244,63,94,0.35); }
+  .badge-compare { background: rgba(14,165,233,0.2); color: #7dd3fc; border: 1px solid rgba(14,165,233,0.35); }
+  .card-chapter { font-size: 11.5px; color: #888; }
+
+  /* Modal */
+  .modal-wrap {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 200;
+    padding: 20px;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-wrap.open { display: flex; }
+  .modal {
+    background: var(--navy-light);
+    border: 1px solid rgba(232,185,49,0.25);
+    border-radius: 16px;
+    max-width: 680px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    position: relative;
+  }
+  .modal-img {
+    width: 100%;
+    display: block;
+    border-radius: 16px 16px 0 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .modal-img::after {
+    content: attr(data-icon);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 72px;
+    filter: drop-shadow(0 4px 12px rgba(0,0,0,0.5));
+  }
+  .modal-body { padding: 22px 24px; }
+  .modal-title { font-size: 18px; font-weight: 700; color: var(--white); margin-bottom: 8px; }
+  .modal-meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  .modal-desc { font-size: 13.5px; line-height: 1.7; color: var(--text-sub); margin-bottom: 18px; }
+  .modal-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .modal-btn {
+    display: flex; align-items: center; gap: 7px;
+    padding: 10px 18px; border-radius: 8px;
+    font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+    border: none;
+  }
+  .modal-btn-primary { background: var(--gold); color: var(--navy); }
+  .modal-btn-primary:hover { background: var(--gold-light); }
+  .modal-btn-outline { background: transparent; color: var(--text-main); border: 1px solid rgba(255,255,255,0.2); }
+  .modal-btn-outline:hover { background: rgba(255,255,255,0.07); }
+  .modal-close {
+    position: absolute; top: 14px; right: 14px;
+    background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2);
+    color: var(--white); width: 34px; height: 34px; border-radius: 50%;
+    cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .modal-close:hover { background: rgba(232,185,49,0.3); border-color: var(--gold); }
+
+  /* Overlay & Responsive */
+  .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 90; }
+
+  @media (max-width: 900px) { .gallery-grid { columns: 2; } .gallery-grid.grid-4 { columns: 2; } }
+  @media (max-width: 768px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-overlay.show { display: block; }
+    .main { margin-left: 0; }
+    .hamburger { display: flex; }
+    .content { padding: 16px; }
+    .topbar { padding: 14px 16px; }
+    .gallery-grid, .gallery-grid.grid-2, .gallery-grid.grid-4 { columns: 1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <img src="../assets/logo-rebook-ai.jpg" alt="ReBook AI" style="height:36px; border-radius:6px;">
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">메인</div>
+    <a href="dashboard.html" class="sidebar-item"><span class="sidebar-icon">📊</span>대시보드</a>
+    <a href="library.html" class="sidebar-item"><span class="sidebar-icon">📖</span>내 서재</a>
+    <a href="settings.html" class="sidebar-item"><span class="sidebar-icon">⚙️</span>설정</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">번역</div>
+    <a href="upload.html" class="sidebar-item"><span class="sidebar-icon">⬆️</span>책 업로드</a>
+    <a href="progress.html" class="sidebar-item"><span class="sidebar-icon">🔄</span>번역 진행 상태</a>
+    <a href="result.html" class="sidebar-item"><span class="sidebar-icon">📋</span>번역 결과</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">콘텐츠 확장</div>
+    <a href="ai-content.html" class="sidebar-item"><span class="sidebar-icon">🤖</span>AI 확장 콘텐츠</a>
+    <a href="summary-studio.html" class="sidebar-item"><span class="sidebar-icon">🎨</span>요약 스튜디오</a>
+    <a href="gallery.html" class="sidebar-item active"><span class="sidebar-icon">🖼️</span>이미지 갤러리</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">출판</div>
+    <a href="publish-edit.html" class="sidebar-item"><span class="sidebar-icon">📰</span>출판편집</a>
+    <a href="publish.html" class="sidebar-item"><span class="sidebar-icon">📤</span>공유/출판</a>
+    <a href="notes.html" class="sidebar-item"><span class="sidebar-icon">📝</span>지식 노트</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">도움말</div>
+    <a href="manual.html" class="sidebar-item"><span class="sidebar-icon">📚</span>매뉴얼</a>
+    <a href="architecture.html" class="sidebar-item"><span class="sidebar-icon">🏗️</span>구조도</a>
+  </div>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="hamburger" id="hamburger" aria-label="메뉴">
+        <span></span><span></span><span></span>
+      </button>
+      <h1 class="page-title">🖼️ 이미지 <span>갤러리</span></h1>
+    </div>
+    <div class="topbar-right">
+      <span class="badge-count">📷 12장</span>
+      <button class="btn-gen" onclick="showToast('🎨 새 이미지를 생성합니다...')">✨ 이미지 생성</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <span class="filter-label">필터</span>
+      <div class="filter-tabs" id="filterTabs">
+        <button class="filter-tab active" data-filter="all">전체 (12)</button>
+        <button class="filter-tab" data-filter="concept">개념도 (3)</button>
+        <button class="filter-tab" data-filter="diagram">다이어그램 (3)</button>
+        <button class="filter-tab" data-filter="scene">장면 (2)</button>
+        <button class="filter-tab" data-filter="info">인포그래픽 (2)</button>
+        <button class="filter-tab" data-filter="compare">비교 (2)</button>
+      </div>
+      <div class="filter-sep"></div>
+      <div class="view-btns">
+        <button class="view-btn active" onclick="setGrid(3, this)" title="3열">⊞</button>
+        <button class="view-btn" onclick="setGrid(2, this)" title="2열">▦</button>
+        <button class="view-btn" onclick="setGrid(4, this)" title="4열">⊟</button>
+      </div>
+    </div>
+
+    <!-- Gallery Grid -->
+    <div class="gallery-grid" id="galleryGrid">
+
+      <!-- Card 1 -->
+      <div class="gallery-card" data-type="concept" onclick="openModal(0)">
+        <div class="img-placeholder" data-icon="🗺️" style="height:180px; background:linear-gradient(135deg,#0f3460,#533483);"></div>
+        <div class="card-overlay">
+          <button class="overlay-btn" onclick="event.stopPropagation();openModal(0)" title="확대 보기">🔍</button>
+          <button class="overlay-btn" onclick="event.stopPropagation();showToast('🔄 이미지 재생성 중...')" title="다시 생성">🔄</button>
+          <button class="overlay-btn" onclick="event.stopPropagation();showToast('⬇️ 다운로드 완료')" title="다운로드">⬇️</button>
+        </div>
+        <div class="card-info">
+          <div class="card-info-top">
+            <span class="card-img-title">수직적 vs 수평적 진보 개념도</span>
+            <span class="type-badge badge-concept">개념도</span>
+          </div>
+          <div class="card-chapter">Zero to One · Chapter 1</div>
+        </div>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="gallery-card" data-type="diagram" onclick="openModal(1)">
+        <div class="img-placeholder" data-icon="📊" style="height:220px; background:linear-gradient(135deg,#1a2e1a,#2d5a1e);"></div>
+        <div class="card-overlay">
+          <button class="overlay-btn" onclick="event.stopPropagation();openModal(1)" title="확대 보기">🔍</button>
+          <button class="overlay-btn" onclick="event.stopPropagation();showToast('🔄 이미지 재생성 중...')" title="다시 생성">🔄</button>
+          <button class="overlay-btn" onclick="event.stopPropagation();showToast('⬇️ 다운로드 완료')" title="다운로드">⬇️</button>
+        </div>
+        <div class="card-info">
+          <div class="card-info-top">
+            <span class="card-img-title">스타트업 성장 단계 플로차트</span>
+            <span class="type-badge badge-diagram">다이어그램</span>
+          </div>
+          <div class="card-chapter">Zero to One · Chapter 2</div>
+        </div>
+      </div>
+
+      <!-- Card 3 -->
+      <div class="gallery-card" data-type="info" onclick="openModal(2)">
+        <div class="img-placeholder" data-icon="📈" style="height:160px; background:linear-gradient(135deg,#2e1a1a,#5a1e1e);"></div>
+        <div class="card-overlay">
+          <button class="overlay-btn" onclick="event.stopPropagation();openModal(2)" title="확대 보기">🔍</button>
+          <button class="overlay-btn" onclick="event.stopPropagation();showToast('🔄 이미지 재생성 중...')" title="다시 생성">🔄</button>
+          <button class="overlay-btn" onclick="event.stopPropagation();showToast('⬇️ 다운로드 완료')" title="다운로드">⬇️</button>
+        </div>
+        <div class="card-info">
+          <div class="card-info-top">
+            <span class="card-img-title">닷컴 버블 타임라인 인포그래픽</span>
+            <span class="type-badge badge-info">인포그래픽</span>
+          </div>
+          <div class="card-chapter">Zero to One · Chapter 2</div>
+        </div>
+      </div>
+
+      <!-- Card 4 -->
+      <div class="gallery-card" data-type="compare" onclick="openModal(3)">
+        <div class="img-placeholder" data-icon="⚖️" style="height:200px; background:linear-gradient(135deg,#1a1a3e,#3e1a3e);"></div>
+        <div class="card-overlay">
+          <button class="overlay-btn" onclick="event.stopPropagation();openModal(3)" title="확대 보기">🔍</button>
+          <button class="overlay-btn" onclick="event.stopPropagation();showToast('🔄 이미지 재생성 중...')" title="다시 생성">🔄</button>
+          <button class="overlay-btn" onclick="event.stopPropagation();showToast('⬇️ 다운로드 완료')" title="다운로드">⬇️</button>
+        </div>
+        <div class="card-info">
+          <div class="card-info-top">
+            <span class="card-img-title">독점 vs 경쟁 시장 비교표</span>
+            <span class="type-badge badge-compare">비교</span>
+          </div>
+          <div class="card-chapter">Zero to One · Chapter 3</div>
+        </div>
+      </div>
+
+      <!-- Card 5 -->
+      <div class="gallery-card" data-type="scene" onclick="openModal(4)">
+        <div class="img-placeholder" data-icon="🏙️" style="height:240px; background:linear-gradient(135deg,#0d2137,#1e4976);"></div>
+        <div class="card-overlay">
+          <button class="overlay-btn" onclick="event.stopPropagation();openModal(4)" title="확대 보기">🔍</button>
+          <button class="overlay-btn" onclick="event.stopPropagation();showToast('🔄 이미지 재생성 중...')" title="다시 생성">🔄</button>
+          <button class="overlay-btn" onclick="event.stopPropagation();showToast('⬇️ 다운로드 완료')" title="다운로드">⬇️</button>
+        </div>
+        <div class="card-info">
+          <div class="card-info-top">
+            <span class="card-img-title">실리콘밸리 스타트업 생태계</span>
+            <span class="type-badge badge-scene">장면</span>
+          </div>
+          <div class="card-chapter">Zero to One · Chapter 3</div>
+        </div>
+      </div>
+
+      <!-- Card 6 -->
+      <div class="gallery-card" data-type="diagram" onclick="openModal(5)">
+        <div class="img-placeholder" data-icon="🔄" style="height:175px; background:linear-gradient(135deg,#1e2e1a,#3e5a20);"></div>
+        <div class="card-overlay">
+          <button class="overlay-btn" onclick="event.stopPropagation();openModal(5)" title="확대 보기">🔍</button>
+          <button class="overlay-btn" onclick="event.stopPropagation();showToast('🔄 이미지 재생성 중...')" title="다시 생성">🔄</button>
+          <button class="overlay-btn" onclick="event.stopPropagation();showToast('⬇️ 다운로드 완료')" title="다운로드">⬇️</button>
+        </div>
+        <div class="card-info">
+          <div class="card-info-top">
+            <span class="card-img-title">네트워크 효과 순환 구조도</span>
+            <span class="type-badge badge-diagram">다이어그램</span>
+          </div>
+          <div class="card-chapter">Zero to One · Chapter 5</div>
+        </div>
+      </div>
+
+      <!-- Card 7 -->
+      <div class="gallery-card" data-type="concept" onclick="openModal(6)">
+        <div class="img-placeholder" data-icon="💡" style="height:190px; background:linear-gradient(135deg,#2e2a0a,#5a4e10);"></div>
+        <div class="card-overlay">
+          <button class="overlay-btn" onclick="event.stopPropagation();openModal(6)" title="확대 보기">🔍</button>
+          <button class="overlay-btn" onclick="event.stopPropagation();showToast('🔄 이미지 재생성 중...')" title="다시 생성">🔄</button>
+          <button class="overlay-btn" onclick="event.stopPropagation();showToast('⬇️ 다운로드 완료')" title="다운로드">⬇️</button>
+        </div>
+        <div class="card-info">
+          <div class="card-info-top">
+            <span class="card-img-title">7가지 독점의 특성 마인드맵</span>
+            <span class="type-badge badge-concept">개념도</span>
+          </div>
+          <div class="card-chapter">Zero to One · Chapter 5</div>
+        </div>
+      </div>
+
+      <!-- Card 8 -->
+      <div class="gallery-card" data-type="compare" onclick="openModal(7)">
+        <div class="img-placeholder" data-icon="🧭" style="height:210px; background:linear-gradient(135deg,#1a0d2e,#3a1060);"></div>
+        <div class="card-overlay">
+          <button class="overlay-btn" onclick="event.stopPropagation();openModal(7)" title="확대 보기">🔍</button>
+          <button class="overlay-btn" onclick="event.stopPropagation();showToast('🔄 이미지 재생성 중...')" title="다시 생성">🔄</button>
+          <button class="overlay-btn" onclick="event.stopPropagation();showToast('⬇️ 다운로드 완료')" title="다운로드">⬇️</button>
+        </div>
+        <div class="card-info">
+          <div class="card-info-top">
+            <span class="card-img-title">확실한 미래 vs 불확실한 미래</span>
+            <span class="type-badge badge-compare">비교</span>
+          </div>
+          <div class="card-chapter">Zero to One · Chapter 6</div>
+        </div>
+      </div>
+
+      <!-- Card 9 -->
+      <div class="gallery-card" data-type="scene" onclick="openModal(8)">
+        <div class="img-placeholder" data-icon="🚀" style="height:155px; background:linear-gradient(135deg,#0a1e2e,#0f3460);"></div>
+        <div class="card-overlay">
+          <button class="overlay-btn" onclick="event.stopPropagation();openModal(8)" title="확대 보기">🔍</button>
+          <button class="overlay-btn" onclick="event.stopPropagation();showToast('🔄 이미지 재생성 중...')" title="다시 생성">🔄</button>
+          <button class="overlay-btn" onclick="event.stopPropagation();showToast('⬇️ 다운로드 완료')" title="다운로드">⬇️</button>
+        </div>
+        <div class="card-info">
+          <div class="card-info-top">
+            <span class="card-img-title">테슬라 린스타트업 성장 장면</span>
+            <span class="type-badge badge-scene">장면</span>
+          </div>
+          <div class="card-chapter">Zero to One · Chapter 7</div>
+        </div>
+      </div>
+
+      <!-- Card 10 -->
+      <div class="gallery-card" data-type="info" onclick="openModal(9)">
+        <div class="img-placeholder" data-icon="🌐" style="height:230px; background:linear-gradient(135deg,#0e2e1a,#0a4020);"></div>
+        <div class="card-overlay">
+          <button class="overlay-btn" onclick="event.stopPropagation();openModal(9)" title="확대 보기">🔍</button>
+          <button class="overlay-btn" onclick="event.stopPropagation();showToast('🔄 이미지 재생성 중...')" title="다시 생성">🔄</button>
+          <button class="overlay-btn" onclick="event.stopPropagation();showToast('⬇️ 다운로드 완료')" title="다운로드">⬇️</button>
+        </div>
+        <div class="card-info">
+          <div class="card-info-top">
+            <span class="card-img-title">페이팔 마피아 네트워크 지도</span>
+            <span class="type-badge badge-info">인포그래픽</span>
+          </div>
+          <div class="card-chapter">Zero to One · Chapter 8</div>
+        </div>
+      </div>
+
+      <!-- Card 11 -->
+      <div class="gallery-card" data-type="diagram" onclick="openModal(10)">
+        <div class="img-placeholder" data-icon="🔬" style="height:185px; background:linear-gradient(135deg,#1e1a2e,#2e1a4e);"></div>
+        <div class="card-overlay">
+          <button class="overlay-btn" onclick="event.stopPropagation();openModal(10)" title="확대 보기">🔍</button>
+          <button class="overlay-btn" onclick="event.stopPropagation();showToast('🔄 이미지 재생성 중...')" title="다시 생성">🔄</button>
+          <button class="overlay-btn" onclick="event.stopPropagation();showToast('⬇️ 다운로드 완료')" title="다운로드">⬇️</button>
+        </div>
+        <div class="card-info">
+          <div class="card-info-top">
+            <span class="card-img-title">기술 로드맵 마일스톤 차트</span>
+            <span class="type-badge badge-diagram">다이어그램</span>
+          </div>
+          <div class="card-chapter">Zero to One · Chapter 10</div>
+        </div>
+      </div>
+
+      <!-- Card 12 -->
+      <div class="gallery-card" data-type="concept" onclick="openModal(11)">
+        <div class="img-placeholder" data-icon="🏆" style="height:200px; background:linear-gradient(135deg,#2e1e0a,#5a3a10);"></div>
+        <div class="card-overlay">
+          <button class="overlay-btn" onclick="event.stopPropagation();openModal(11)" title="확대 보기">🔍</button>
+          <button class="overlay-btn" onclick="event.stopPropagation();showToast('🔄 이미지 재생성 중...')" title="다시 생성">🔄</button>
+          <button class="overlay-btn" onclick="event.stopPropagation();showToast('⬇️ 다운로드 완료')" title="다운로드">⬇️</button>
+        </div>
+        <div class="card-info">
+          <div class="card-info-top">
+            <span class="card-img-title">창업자 원형(파운더 아키타입)</span>
+            <span class="type-badge badge-concept">개념도</span>
+          </div>
+          <div class="card-chapter">Zero to One · Chapter 14</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-wrap" id="modalWrap" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <button class="modal-close" onclick="closeModal(null, true)">✕</button>
+    <div class="modal-img" id="modalImg" style="height:320px;"></div>
+    <div class="modal-body">
+      <div class="modal-title" id="modalTitle">이미지 제목</div>
+      <div class="modal-meta">
+        <span class="type-badge" id="modalBadge">유형</span>
+        <span style="font-size:12.5px;color:var(--text-sub);" id="modalChapter">챕터 정보</span>
+      </div>
+      <div class="modal-desc" id="modalDesc">이미지 설명이 여기에 표시됩니다.</div>
+      <div class="modal-actions">
+        <button class="modal-btn modal-btn-primary" onclick="showToast('⬇️ 이미지 다운로드 완료')">⬇️ 다운로드</button>
+        <button class="modal-btn modal-btn-outline" onclick="showToast('🔄 이미지 재생성 중...')">🔄 다시 생성</button>
+        <button class="modal-btn modal-btn-outline" onclick="showToast('🔗 링크 복사 완료')">🔗 링크 복사</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Sidebar
+  document.getElementById('hamburger').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('sidebarOverlay').classList.toggle('show');
+  });
+  document.getElementById('sidebarOverlay').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebarOverlay').classList.remove('show');
+  });
+
+  // Filter
+  document.getElementById('filterTabs').addEventListener('click', e => {
+    const tab = e.target.closest('.filter-tab');
+    if (!tab) return;
+    document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const filter = tab.dataset.filter;
+    document.querySelectorAll('.gallery-card').forEach(card => {
+      if (filter === 'all' || card.dataset.type === filter) {
+        card.style.display = '';
+      } else {
+        card.style.display = 'none';
+      }
+    });
+  });
+
+  // Grid view
+  function setGrid(cols, btn) {
+    const grid = document.getElementById('galleryGrid');
+    grid.className = 'gallery-grid';
+    if (cols === 2) grid.classList.add('grid-2');
+    if (cols === 4) grid.classList.add('grid-4');
+    document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  // Modal data
+  const modalData = [
+    { title:'수직적 vs 수평적 진보 개념도', badge:'개념도', badgeClass:'badge-concept', chapter:'Zero to One · Chapter 1', icon:'🗺️', grad:'linear-gradient(135deg,#0f3460,#533483)', desc:'0에서 1로 가는 수직적 진보(기술 혁신)와 1에서 n으로 가는 수평적 진보(세계화)를 시각적으로 대비하여 표현한 개념도입니다. 두 가지 발전 방향의 본질적 차이를 한눈에 파악할 수 있습니다.' },
+    { title:'스타트업 성장 단계 플로차트', badge:'다이어그램', badgeClass:'badge-diagram', chapter:'Zero to One · Chapter 2', icon:'📊', grad:'linear-gradient(135deg,#1a2e1a,#2d5a1e)', desc:'스타트업이 아이디어 단계에서 시장 독점까지 성장하는 과정을 단계별 플로차트로 표현했습니다. 각 단계에서의 핵심 의사결정 포인트가 강조됩니다.' },
+    { title:'닷컴 버블 타임라인 인포그래픽', badge:'인포그래픽', badgeClass:'badge-info', chapter:'Zero to One · Chapter 2', icon:'📈', grad:'linear-gradient(135deg,#2e1a1a,#5a1e1e)', desc:'1995년부터 2002년까지 닷컴 버블의 형성과 붕괴 과정을 타임라인으로 정리한 인포그래픽입니다. 주요 사건과 나스닥 지수 변화를 함께 보여줍니다.' },
+    { title:'독점 vs 경쟁 시장 비교표', badge:'비교', badgeClass:'badge-compare', chapter:'Zero to One · Chapter 3', icon:'⚖️', grad:'linear-gradient(135deg,#1a1a3e,#3e1a3e)', desc:'완전 경쟁 시장과 독점 시장의 특성을 10가지 항목으로 비교 분석한 표입니다. 피터 틸이 왜 독점을 지지하는지 이해하는 데 도움을 줍니다.' },
+    { title:'실리콘밸리 스타트업 생태계', badge:'장면', badgeClass:'badge-scene', chapter:'Zero to One · Chapter 3', icon:'🏙️', grad:'linear-gradient(135deg,#0d2137,#1e4976)', desc:'실리콘밸리의 스타트업 생태계를 구성하는 VC, 엑셀러레이터, 대학, 기업들의 상호 연결 관계를 장면 형식으로 묘사한 일러스트입니다.' },
+    { title:'네트워크 효과 순환 구조도', badge:'다이어그램', badgeClass:'badge-diagram', chapter:'Zero to One · Chapter 5', icon:'🔄', grad:'linear-gradient(135deg,#1e2e1a,#3e5a20)', desc:'네트워크 효과가 어떻게 자기 강화 순환을 만들어 독점으로 이어지는지를 순환 구조도로 표현했습니다.' },
+    { title:'7가지 독점의 특성 마인드맵', badge:'개념도', badgeClass:'badge-concept', chapter:'Zero to One · Chapter 5', icon:'💡', grad:'linear-gradient(135deg,#2e2a0a,#5a4e10)', desc:'독점 기업이 가지는 7가지 핵심 특성(독점 기술, 네트워크 효과, 규모의 경제, 브랜드 등)을 마인드맵으로 체계화한 개념도입니다.' },
+    { title:'확실한 미래 vs 불확실한 미래', badge:'비교', badgeClass:'badge-compare', chapter:'Zero to One · Chapter 6', icon:'🧭', grad:'linear-gradient(135deg,#1a0d2e,#3a1060)', desc:'미래에 대한 확실한 낙관주의, 불확실한 낙관주의, 확실한 비관주의, 불확실한 비관주의 4분면을 비교하는 2x2 매트릭스입니다.' },
+    { title:'테슬라 린스타트업 성장 장면', badge:'장면', badgeClass:'badge-scene', chapter:'Zero to One · Chapter 7', icon:'🚀', grad:'linear-gradient(135deg,#0a1e2e,#0f3460)', desc:'테슬라가 로드스터 → 모델S → 모델3로 이어지는 단계적 시장 확장 전략을 장면으로 묘사한 일러스트입니다.' },
+    { title:'페이팔 마피아 네트워크 지도', badge:'인포그래픽', badgeClass:'badge-info', chapter:'Zero to One · Chapter 8', icon:'🌐', grad:'linear-gradient(135deg,#0e2e1a,#0a4020)', desc:'페이팔 초기 팀 멤버들이 이후 설립하거나 투자한 회사들(유튜브, 링크드인, 스페이스X 등)의 네트워크를 시각화한 인포그래픽입니다.' },
+    { title:'기술 로드맵 마일스톤 차트', badge:'다이어그램', badgeClass:'badge-diagram', chapter:'Zero to One · Chapter 10', icon:'🔬', grad:'linear-gradient(135deg,#1e1a2e,#2e1a4e)', desc:'에너지 기술 기업의 로드맵을 단계별 마일스톤으로 표현한 간트 차트 스타일의 다이어그램입니다.' },
+    { title:'창업자 원형(파운더 아키타입)', badge:'개념도', badgeClass:'badge-concept', chapter:'Zero to One · Chapter 14', icon:'🏆', grad:'linear-gradient(135deg,#2e1e0a,#5a3a10)', desc:'피터 틸이 분석한 성공적인 창업자의 심리적·행동적 특성을 8가지 원형으로 정리한 개념도입니다. 스티브 잡스, 일론 머스크 등 실제 사례가 포함됩니다.' }
+  ];
+
+  function openModal(idx) {
+    const d = modalData[idx];
+    const modal = document.getElementById('modal');
+    document.getElementById('modalImg').style.background = d.grad;
+    document.getElementById('modalImg').setAttribute('data-icon', d.icon);
+    document.getElementById('modalTitle').textContent = d.title;
+    const badge = document.getElementById('modalBadge');
+    badge.textContent = d.badge;
+    badge.className = 'type-badge ' + d.badgeClass;
+    document.getElementById('modalChapter').textContent = d.chapter;
+    document.getElementById('modalDesc').textContent = d.desc;
+    document.getElementById('modalWrap').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal(e, force) {
+    if (force || (e && e.target === document.getElementById('modalWrap'))) {
+      document.getElementById('modalWrap').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(null, true); });
+
+  function showToast(msg) {
+    const t = document.createElement('div');
+    t.style.cssText = 'position:fixed;bottom:24px;right:24px;background:#1a1a2e;border:1px solid #e8b931;color:#e8b931;padding:12px 20px;border-radius:8px;font-size:13px;font-weight:600;z-index:9999;';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2500);
+  }
+</script>
+<script src="../js/gemini-client.js"></script>
+<script src="../js/chatbot-widget.js"></script>
+</body>
+</html>

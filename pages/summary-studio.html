@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>요약 스튜디오 - ReBook AI</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f4f6fb;
+      color: #1a1a2e;
+      min-height: 100vh;
+      display: flex;
+    }
+
+    /* ── 오버레이 (모바일) ── */
+    #overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 200;
+    }
+    #overlay.show { display: block; }
+
+    /* ── 사이드바 ── */
+    #sidebar {
+      width: 240px;
+      min-width: 240px;
+      background: #16213e;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 100vh;
+      z-index: 300;
+      transition: transform 0.3s ease;
+    }
+
+    .sidebar-logo {
+      padding: 16px; border-bottom: 1px solid rgba(232,185,49,0.2);
+      display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+    }
+    .sidebar-logo .logo-icon { font-size: 22px; }
+    .sidebar-logo .logo-text { color: #e8b931; font-weight: 700; font-size: 13px; line-height: 1.3; }
+
+    .sidebar-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 0;
+    }
+    .sidebar-nav::-webkit-scrollbar { width: 4px; }
+    .sidebar-nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+
+    .sidebar-section { margin-bottom: 6px; }
+    .sidebar-label {
+      font-size: 0.7rem; font-weight: 700; color: rgba(255,255,255,0.75);
+      letter-spacing: 1.5px; text-transform: uppercase;
+      padding: 0 20px 8px; margin-top: 12px;
+    }
+    .sidebar-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 20px; color: rgba(255,255,255,0.9);
+      text-decoration: none; font-size: 0.9rem;
+      transition: all 0.2s; border-left: 3px solid transparent;
+    }
+    .sidebar-item:hover { color: #fff; background: rgba(255,255,255,0.06); }
+    .sidebar-item.active { color: #e8b931; background: rgba(232,185,49,0.1); border-left-color: #e8b931; }
+    .sidebar-icon { font-size: 1rem; width: 20px; text-align: center; }
+
+    /* ── 메인 콘텐츠 ── */
+    #main {
+      margin-left: 240px;
+      flex: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── 툴바 ── */
+    .toolbar {
+      background: #fff;
+      border-bottom: 1px solid #e8eaf0;
+      padding: 0 24px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+
+    .hamburger {
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px;
+      flex-shrink: 0;
+    }
+    .hamburger span {
+      display: block;
+      width: 22px;
+      height: 2px;
+      background: #1a1a2e;
+      border-radius: 2px;
+    }
+
+    .page-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1a1a2e;
+      flex-shrink: 0;
+    }
+
+    .toolbar-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .book-badge {
+      background: #f0f0f5;
+      color: #1a1a2e;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 14px;
+      border-radius: 20px;
+      white-space: nowrap;
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-gold {
+      background: #e8b931;
+      color: #1a1a2e;
+      border: 1.5px solid #d4a82a;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(232,185,49,0.25);
+    }
+    .btn-gold:hover { background: #d4a520; box-shadow: 0 4px 16px rgba(232,185,49,0.3); transform: translateY(-1px); }
+    .btn-gold:active { transform: scale(0.97); }
+    .btn-gold:disabled { background: #ddd; color: #555; cursor: not-allowed; }
+
+    /* ── 진행률 바 ── */
+    #progressArea {
+      background: #fff;
+      border-bottom: 1px solid #e8eaf0;
+      padding: 10px 24px;
+    }
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #444;
+      margin-bottom: 6px;
+    }
+    #progressPct { font-weight: 600; color: #e8b931; }
+    .progress-bar {
+      height: 8px;
+      background: #f0f0f5;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #e8b931, #f0c842);
+      border-radius: 4px;
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+
+    /* ── 콘텐츠 영역 ── */
+    #content {
+      padding: 28px 24px;
+      flex: 1;
+    }
+
+    /* ── 빈 상태 ── */
+    #emptyState {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 80px 20px;
+      gap: 16px;
+    }
+    #emptyState h2 {
+      font-size: 22px;
+      color: #1a1a2e;
+    }
+    #emptyState p {
+      font-size: 15px;
+      color: #333;
+    }
+    #emptyState a {
+      display: inline-block;
+      margin-top: 8px;
+      background: #e8b931;
+      color: #1a1a2e;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 10px 24px;
+      border-radius: 8px;
+      transition: background 0.2s;
+    }
+    #emptyState a:hover { background: #d4a520; }
+
+    /* ── 카드 그리드 ── */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+    }
+
+    /* ── 챕터 카드 ── */
+    .summary-card {
+      background: #fff;
+      border-radius: 16px;
+      border: 1.5px solid rgba(232,185,49,0.15);
+      box-shadow: 0 2px 12px rgba(26,26,46,0.08);
+      overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.2s;
+      display: flex;
+      flex-direction: column;
+    }
+    .summary-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 28px rgba(26,26,46,0.14);
+      border-color: rgba(232,185,49,0.35);
+    }
+
+    /* ── 카드 이미지 영역 ── */
+    .card-image {
+      height: 200px;
+      overflow: hidden;
+      background: #f0f0f5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: opacity 0.2s;
+    }
+    .card-image:has(svg) {
+      cursor: pointer;
+    }
+    .card-image svg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .image-placeholder {
+      color: #555;
+      font-size: 13px;
+      text-align: center;
+      line-height: 2;
+      user-select: none;
+    }
+    .image-placeholder span {
+      display: block;
+      font-size: 12px;
+      color: #666;
+    }
+
+    /* ── 카드 콘텐츠 ── */
+    .card-content {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .card-chapter-num {
+      font-size: 11px;
+      font-weight: 700;
+      color: #e8b931;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .card-chapter-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1a1a2e;
+      line-height: 1.4;
+    }
+
+    .card-summary {
+      font-size: 14px;
+      color: #333;
+      line-height: 1.8;
+      flex: 1;
+      min-height: 60px;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .btn-sm {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: none;
+      background: #e8b931;
+      color: #1a1a2e;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .btn-sm:hover { background: #d4a520; }
+    .btn-sm:active { transform: scale(0.96); }
+    .btn-sm:disabled {
+      background: #eee;
+      color: #bbb;
+      cursor: not-allowed;
+    }
+
+    .btn-sm.btn-outline {
+      background: transparent;
+      border: 1.5px solid rgba(232,185,49,0.3);
+      color: #8a6d0e;
+    }
+    .btn-sm.btn-outline:hover:not(:disabled) {
+      background: rgba(232,185,49,0.1);
+      border-color: #e8b931;
+      box-shadow: 0 4px 16px rgba(232,185,49,0.3);
+      transform: translateY(-1px);
+    }
+    .btn-sm.btn-outline:disabled {
+      border-color: #ddd;
+      color: #777;
+      background: transparent;
+    }
+
+    /* ── 이미지 모달 ── */
+    #imageModal {
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      background: rgba(0,0,0,0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    #imageModal.visible { display: flex; }
+
+    .modal-box {
+      background: #fff;
+      border-radius: 16px;
+      max-width: 90vw;
+      max-height: 90vh;
+      overflow: auto;
+      padding: 20px;
+      width: 860px;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .modal-header h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: #1a1a2e;
+    }
+    .modal-close {
+      background: #f0f0f5;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+    .modal-close:hover { background: #e0e0e8; }
+
+    #modalContent svg {
+      width: 100%;
+      height: auto;
+      max-height: 70vh;
+    }
+
+    /* ── 반응형 768px ── */
+    @media (max-width: 768px) {
+      #sidebar {
+        transform: translateX(-100%);
+      }
+      #sidebar.open {
+        transform: translateX(0);
+      }
+      #main {
+        margin-left: 0;
+      }
+      .hamburger {
+        display: flex;
+      }
+      .page-title {
+        font-size: 16px;
+      }
+      .toolbar {
+        padding: 0 16px;
+        gap: 8px;
+      }
+      .toolbar-right {
+        gap: 6px;
+      }
+      .book-badge {
+        display: none;
+      }
+      .btn-gold {
+        padding: 7px 12px;
+        font-size: 12px;
+      }
+      #content {
+        padding: 16px;
+      }
+      .card-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      #progressArea {
+        padding: 10px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- 모바일 오버레이 -->
+<div id="overlay" onclick="toggleSidebar()"></div>
+
+<!-- 사이드바 -->
+<nav id="sidebar">
+  <div class="sidebar-logo">
+    <img src="../assets/logo-rebook-ai.jpg" alt="ReBook AI" style="height:36px; border-radius:6px;">
+  </div>
+  <div class="sidebar-nav">
+    <div class="sidebar-section">
+      <div class="sidebar-label">메인</div>
+      <a href="dashboard.html" class="sidebar-item"><span class="sidebar-icon">📊</span>대시보드</a>
+      <a href="library.html" class="sidebar-item"><span class="sidebar-icon">📖</span>내 서재</a>
+      <a href="settings.html" class="sidebar-item"><span class="sidebar-icon">⚙️</span>설정</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">번역</div>
+      <a href="upload.html" class="sidebar-item"><span class="sidebar-icon">⬆️</span>책 업로드</a>
+      <a href="progress.html" class="sidebar-item"><span class="sidebar-icon">🔄</span>번역 진행 상태</a>
+      <a href="result.html" class="sidebar-item"><span class="sidebar-icon">📋</span>번역 결과</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">콘텐츠 확장</div>
+      <a href="ai-content.html" class="sidebar-item"><span class="sidebar-icon">🤖</span>AI 확장 콘텐츠</a>
+      <a href="summary-studio.html" class="sidebar-item active"><span class="sidebar-icon">🎨</span>요약 스튜디오</a>
+      <a href="gallery.html" class="sidebar-item"><span class="sidebar-icon">🖼️</span>이미지 갤러리</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">출판</div>
+      <a href="publish-edit.html" class="sidebar-item"><span class="sidebar-icon">📰</span>출판편집</a>
+      <a href="publish.html" class="sidebar-item"><span class="sidebar-icon">📤</span>공유/출판</a>
+      <a href="notes.html" class="sidebar-item"><span class="sidebar-icon">📝</span>지식 노트</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">도움말</div>
+      <a href="manual.html" class="sidebar-item"><span class="sidebar-icon">📚</span>매뉴얼</a>
+      <a href="architecture.html" class="sidebar-item"><span class="sidebar-icon">🏗️</span>구조도</a>
+    </div>
+  </div>
+</nav>
+
+<!-- 메인 콘텐츠 -->
+<div id="main">
+
+  <!-- 툴바 -->
+  <div class="toolbar">
+    <button class="hamburger" onclick="toggleSidebar()">
+      <span></span><span></span><span></span>
+    </button>
+    <h1 class="page-title">🎨 요약 스튜디오</h1>
+    <div class="toolbar-right">
+      <span class="book-badge" id="bookTitle">📖 로딩 중...</span>
+      <button class="btn-gold" id="btnDownloadMD" onclick="downloadMD()">⬇️ MD 다운로드</button>
+      <button class="btn-gold" id="btnGenerateAll" onclick="generateAllSummaries()">🔄 전체 요약 생성</button>
+    </div>
+  </div>
+
+  <!-- 진행률 바 -->
+  <div id="progressArea" style="display:none;">
+    <div class="progress-info">
+      <span id="progressText">0/0 챕터 요약 완료</span>
+      <span id="progressPct">0%</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <!-- 콘텐츠 -->
+  <div id="content">
+
+    <!-- 빈 상태 -->
+    <div id="emptyState" style="display:none;">
+      <div style="font-size:64px;">📝</div>
+      <h2>번역 결과가 없습니다</h2>
+      <p>먼저 책을 업로드하고 번역을 완료해주세요.</p>
+      <a href="upload.html">📤 책 업로드하기</a>
+    </div>
+
+    <!-- 카드 그리드 -->
+    <div class="card-grid" id="cardGrid"></div>
+
+  </div>
+</div>
+
+<!-- 이미지 확대 모달 -->
+<div id="imageModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="modalTitle">이미지</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<!-- 외부 스크립트 로딩 -->
+<script src="../js/gemini-client.js"></script>
+<script src="../js/content-expander.js"></script>
+<script src="../js/summary-generator.js"></script>
+<script src="../js/chatbot-widget.js"></script>
+
+<script>
+  /* ─────────────────────────────────────────
+     데이터 로드
+  ───────────────────────────────────────── */
+  const projectData = JSON.parse(localStorage.getItem('current_project') || '{}');
+  const translatedBook = projectData.translatedBook;
+
+  /* ─────────────────────────────────────────
+     초기화
+  ───────────────────────────────────────── */
+  function init() {
+    if (!translatedBook || !translatedBook.chapters || translatedBook.chapters.length === 0) {
+      document.getElementById('emptyState').style.display = 'flex';
+      document.getElementById('cardGrid').style.display = 'none';
+      document.getElementById('bookTitle').textContent = '📖 책 없음';
+      return;
+    }
+
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('cardGrid').style.display = 'grid';
+    document.getElementById('bookTitle').textContent =
+      '📖 ' + (translatedBook.title || projectData.fileName || '번역된 책');
+
+    renderCards();
+  }
+
+  /* ─────────────────────────────────────────
+     카드 렌더링
+  ───────────────────────────────────────── */
+  function renderCards() {
+    const grid = document.getElementById('cardGrid');
+    grid.innerHTML = translatedBook.chapters.map((ch, i) => `
+      <div class="summary-card" id="card-${i}">
+        <div class="card-image" id="svgArea-${i}" onclick="showImageModal(${i})">
+          <div class="image-placeholder">🖼️<br><span>이미지 미생성</span></div>
+        </div>
+        <div class="card-content">
+          <div class="card-chapter-num">${i + 1}장</div>
+          <div class="card-chapter-title">${escapeHtml(ch.title || '챕터 ' + (i + 1))}</div>
+          <div class="card-summary" id="summary-${i}">
+            <span style="color:#bbb;">요약을 생성하려면 상단의 "전체 요약 생성" 또는 아래 버튼을 클릭하세요.</span>
+          </div>
+          <div class="card-actions">
+            <button class="btn-sm" onclick="generateSingleSummary(${i})">📝 요약</button>
+            <button class="btn-sm btn-outline" onclick="generateSingleImage(${i})" id="btnImg-${i}" disabled>🖼️ 이미지</button>
+            <button class="btn-sm btn-outline" onclick="downloadImage(${i})" id="btnDl-${i}" disabled>⬇️ PNG</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    // 캐시된 요약 복원
+    const gen = window.summaryGenerator;
+    if (gen && gen.summaries) {
+      Object.keys(gen.summaries).forEach(idx => {
+        const data = gen.summaries[idx];
+        const i = parseInt(idx);
+        if (data && data.summary) {
+          const el = document.getElementById(`summary-${i}`);
+          if (el) el.textContent = data.summary;
+          const btnImg = document.getElementById(`btnImg-${i}`);
+          if (btnImg) btnImg.disabled = false;
+        }
+        if (data && data.svgCode) {
+          const svgArea = document.getElementById(`svgArea-${i}`);
+          if (svgArea) {
+            svgArea.innerHTML = data.svgCode;
+            svgArea.style.cursor = 'pointer';
+          }
+          const btnDl = document.getElementById(`btnDl-${i}`);
+          if (btnDl) btnDl.disabled = false;
+        }
+      });
+    }
+  }
+
+  /* ─────────────────────────────────────────
+     HTML 이스케이프 유틸
+  ───────────────────────────────────────── */
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  /* ─────────────────────────────────────────
+     MD 다운로드
+  ───────────────────────────────────────── */
+  function downloadMD() {
+    if (window.summaryGenerator && typeof window.summaryGenerator.downloadMarkdown === 'function') {
+      window.summaryGenerator.downloadMarkdown(projectData);
+    } else {
+      alert('요약 데이터가 없습니다. 먼저 요약을 생성해주세요.');
+    }
+  }
+
+  /* ─────────────────────────────────────────
+     전체 요약 생성
+  ───────────────────────────────────────── */
+  async function generateAllSummaries() {
+    if (!translatedBook || !translatedBook.chapters) return;
+
+    if (!window.summaryGenerator) {
+      alert('요약 생성기가 로드되지 않았습니다. 잠시 후 다시 시도해주세요.');
+      return;
+    }
+
+    const btn = document.getElementById('btnGenerateAll');
+    btn.disabled = true;
+    btn.textContent = '⏳ 생성 중...';
+
+    const progressArea = document.getElementById('progressArea');
+    progressArea.style.display = '';
+
+    const total = translatedBook.chapters.length;
+
+    try {
+      await window.summaryGenerator.generateAllSummaries(
+        translatedBook.chapters,
+        (done, total, title) => {
+          document.getElementById('progressText').textContent =
+            `${done}/${total} 챕터 요약 완료`;
+          document.getElementById('progressPct').textContent =
+            Math.round(done / total * 100) + '%';
+          document.getElementById('progressFill').style.width =
+            (done / total * 100) + '%';
+        }
+      );
+
+      // 카드 업데이트
+      Object.keys(window.summaryGenerator.summaries).forEach(idx => {
+        const i = parseInt(idx);
+        const data = window.summaryGenerator.summaries[i];
+        if (data && data.summary) {
+          const el = document.getElementById(`summary-${i}`);
+          if (el) el.textContent = data.summary;
+          const btnImg = document.getElementById(`btnImg-${i}`);
+          if (btnImg) btnImg.disabled = false;
+        }
+        if (data && data.svgCode) {
+          const svgArea = document.getElementById(`svgArea-${i}`);
+          if (svgArea) {
+            svgArea.innerHTML = data.svgCode;
+            svgArea.style.cursor = 'pointer';
+          }
+          const btnDl = document.getElementById(`btnDl-${i}`);
+          if (btnDl) btnDl.disabled = false;
+        }
+      });
+
+      btn.disabled = false;
+      btn.textContent = '✅ 완료';
+      setTimeout(() => { btn.textContent = '🔄 전체 요약 생성'; }, 2000);
+
+    } catch (err) {
+      console.error('전체 요약 생성 오류:', err);
+      btn.disabled = false;
+      btn.textContent = '❌ 오류 발생';
+      setTimeout(() => { btn.textContent = '🔄 전체 요약 생성'; }, 2000);
+    }
+  }
+
+  /* ─────────────────────────────────────────
+     단일 챕터 요약 생성
+  ───────────────────────────────────────── */
+  async function generateSingleSummary(idx) {
+    if (!window.summaryGenerator) {
+      alert('요약 생성기가 로드되지 않았습니다.');
+      return;
+    }
+
+    const ch = translatedBook.chapters[idx];
+    const summaryEl = document.getElementById(`summary-${idx}`);
+    summaryEl.innerHTML = '<span style="color:#e8b931;">⏳ 요약 생성 중...</span>';
+
+    try {
+      const text = ch.sections
+        ? ch.sections.map(s => s.translatedContent || '').join('\n\n')
+        : (ch.translatedContent || '');
+
+      const result = await window.summaryGenerator._generateSingleSummary(idx, text, ch.title);
+      summaryEl.textContent = result.summary || '요약 생성에 실패했습니다.';
+
+      if (result.summary) {
+        const btnImg = document.getElementById(`btnImg-${idx}`);
+        if (btnImg) btnImg.disabled = false;
+      }
+    } catch (err) {
+      console.error('단일 요약 오류:', err);
+      summaryEl.innerHTML = '<span style="color:#e55;">요약 생성 중 오류가 발생했습니다.</span>';
+    }
+  }
+
+  /* ─────────────────────────────────────────
+     단일 이미지 생성
+  ───────────────────────────────────────── */
+  async function generateSingleImage(idx) {
+    if (!window.summaryGenerator) {
+      alert('요약 생성기가 로드되지 않았습니다.');
+      return;
+    }
+
+    const btn = document.getElementById(`btnImg-${idx}`);
+    btn.disabled = true;
+    btn.textContent = '⏳ 생성중';
+
+    const svgArea = document.getElementById(`svgArea-${idx}`);
+    svgArea.innerHTML = '<div class="image-placeholder" style="color:#e8b931;">⏳ AI가 이미지를 생성하고 있습니다...</div>';
+
+    try {
+      const gen = window.summaryGenerator;
+      const summary = (gen.summaries && gen.summaries[idx] && gen.summaries[idx].summary) || '';
+      const ch = translatedBook.chapters[idx];
+
+      const svgCode = await gen.generateChapterSVG(summary, ch.title, idx + 1);
+      svgArea.innerHTML = svgCode;
+      svgArea.style.cursor = 'pointer';
+
+      const btnDl = document.getElementById(`btnDl-${idx}`);
+      if (btnDl) btnDl.disabled = false;
+
+    } catch (err) {
+      console.error('이미지 생성 오류:', err);
+      svgArea.innerHTML = '<div class="image-placeholder" style="color:#e55;">이미지 생성 중 오류가 발생했습니다.</div>';
+    }
+
+    btn.disabled = false;
+    btn.textContent = '🖼️ 이미지';
+  }
+
+  /* ─────────────────────────────────────────
+     이미지 다운로드 (PNG)
+  ───────────────────────────────────────── */
+  function downloadImage(idx) {
+    const gen = window.summaryGenerator;
+    if (!gen) {
+      alert('요약 생성기가 로드되지 않았습니다.');
+      return;
+    }
+
+    const svgCode = gen.summaries && gen.summaries[idx] && gen.summaries[idx].svgCode;
+    if (svgCode) {
+      gen.downloadSVGasPNG(svgCode, `chapter_${idx + 1}`);
+      return;
+    }
+
+    // fallback: DOM에서 SVG 직접 참조
+    const svgArea = document.getElementById(`svgArea-${idx}`);
+    if (svgArea) {
+      const svg = svgArea.querySelector('svg');
+      if (svg) {
+        gen.downloadSVGasPNG(svg.outerHTML, `chapter_${idx + 1}`);
+        return;
+      }
+    }
+
+    alert('이미지를 먼저 생성해주세요.');
+  }
+
+  /* ─────────────────────────────────────────
+     이미지 확대 모달
+  ───────────────────────────────────────── */
+  function showImageModal(idx) {
+    const svgArea = document.getElementById(`svgArea-${idx}`);
+    const svg = svgArea && svgArea.querySelector('svg');
+    if (!svg) return;
+
+    document.getElementById('modalTitle').textContent = `${idx + 1}장 인포그래픽`;
+    document.getElementById('modalContent').innerHTML = svg.outerHTML;
+
+    // 모달 내 SVG 크기 조정
+    const modalSvg = document.getElementById('modalContent').querySelector('svg');
+    if (modalSvg) {
+      modalSvg.setAttribute('width', '800');
+      modalSvg.setAttribute('height', '533');
+    }
+
+    const modal = document.getElementById('imageModal');
+    modal.classList.add('visible');
+  }
+
+  function closeModal() {
+    document.getElementById('imageModal').classList.remove('visible');
+  }
+
+  // 모달 배경 클릭으로 닫기
+  document.getElementById('imageModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  // ESC 키로 닫기
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeModal();
+  });
+
+  /* ─────────────────────────────────────────
+     사이드바 토글 (모바일)
+  ───────────────────────────────────────── */
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('overlay').classList.toggle('show');
+  }
+
+  /* ─────────────────────────────────────────
+     실행
+  ───────────────────────────────────────── */
+  init();
+</script>
+</body>
+</html>

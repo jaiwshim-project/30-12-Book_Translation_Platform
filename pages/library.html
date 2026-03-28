@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>내 서재 - ReBook AI</title>
+<style>
+  :root {
+    --navy: #1a1a2e;
+    --navy-mid: #16213e;
+    --navy-light: #0f3460;
+    --gold: #e8b931;
+    --gold-light: #f5cc5a;
+    --white: #ffffff;
+    --gray-100: #f4f4f8;
+    --gray-200: #e2e2ea;
+    --gray-400: #9999aa;
+    --gray-600: #55556a;
+    --success: #2ecc71;
+    --progress: #3498db;
+    --sidebar-w: 240px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: var(--gray-100); color: var(--navy); display:flex; min-height:100vh; }
+
+  .sidebar {
+    width: var(--sidebar-w); background: #16213e; min-height: 100vh;
+    position: fixed; top:0; left:0; display:flex; flex-direction:column;
+    z-index: 100; transition: transform 0.3s;
+  }
+  .sidebar-logo { padding: 20px 16px; border-bottom: 1px solid rgba(232,185,49,0.2); display:flex; align-items:center; gap:10px; }
+  .logo-icon { font-size:24px; }
+  .logo-text { color:var(--gold); font-weight:700; font-size:14px; line-height:1.3; }
+  .sidebar-section { padding: 8px 0; }
+  .sidebar-label { font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:1px; color:rgba(255,255,255,0.7); padding: 8px 16px 4px; }
+  .sidebar-item { display:flex; align-items:center; gap:10px; padding: 10px 16px; color: rgba(255,255,255,0.9); text-decoration:none; font-size:13px; transition: all 0.2s; border-left: 3px solid transparent; }
+  .sidebar-item:hover { background: rgba(255,255,255,0.05); color:var(--white); }
+  .sidebar-item.active { background: rgba(232,185,49,0.1); color:var(--gold); border-left-color:var(--gold); }
+  .sidebar-icon { font-size:16px; width:20px; text-align:center; }
+
+  .main { margin-left: var(--sidebar-w); flex:1; display:flex; flex-direction:column; min-height:100vh; }
+  .topbar { background: var(--white); border-bottom: 1px solid var(--gray-200); padding: 14px 24px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:50; }
+  .topbar-left { display:flex; align-items:center; gap:12px; }
+  .hamburger { display:none; flex-direction:column; gap:5px; cursor:pointer; padding:4px; background:none; border:none; }
+  .hamburger span { width:22px; height:2px; background:var(--navy); border-radius:2px; display:block; }
+  .page-title { font-size:18px; font-weight:700; color:var(--navy); }
+  .page-subtitle { font-size:12px; color:#555; }
+  .btn { padding: 8px 16px; border-radius:8px; border:none; cursor:pointer; font-size:13px; font-weight:600; transition: all 0.2s; }
+  .btn-gold { background:var(--gold); color:var(--navy); }
+  .btn-gold:hover { background:var(--gold-light); transform:translateY(-1px); }
+
+  .content { padding: 24px; flex:1; }
+  .overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:90; }
+
+  .toolbar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:20px; }
+  .search-bar { flex:1; min-width:200px; display:flex; align-items:center; background:var(--white); border:1.5px solid var(--gray-200); border-radius:10px; padding:0 14px; transition: border-color 0.2s; }
+  .search-bar:focus-within { border-color:var(--gold); }
+  .search-icon { color:var(--gray-400); margin-right:8px; font-size:15px; }
+  .search-input { border:none; outline:none; background:none; padding:10px 0; font-size:13px; width:100%; color:var(--navy); }
+  .filter-group { display:flex; gap:8px; align-items:center; }
+  select { padding:9px 12px; border-radius:8px; border:1.5px solid var(--gray-200); font-size:12px; color:var(--navy); background:var(--white); cursor:pointer; outline:none; transition:border-color 0.2s; }
+  select:focus { border-color:var(--gold); }
+  .view-toggle { display:flex; border:1.5px solid var(--gray-200); border-radius:8px; overflow:hidden; }
+  .view-btn { padding:8px 12px; background:var(--white); border:none; cursor:pointer; font-size:14px; color:var(--gray-400); transition:all 0.2s; }
+  .view-btn.active { background:var(--navy); color:var(--white); }
+
+  .stats-bar { display:flex; gap:16px; margin-bottom:20px; flex-wrap:wrap; }
+  .stat-chip { background:var(--white); border-radius:10px; padding:10px 16px; display:flex; align-items:center; gap:8px; border:1.5px solid var(--gray-200); font-size:13px; }
+  .stat-chip .count { font-weight:700; color:var(--navy); font-size:16px; }
+  .stat-chip .label { color:#555; font-size:11px; }
+  .dot { width:8px; height:8px; border-radius:50%; }
+  .dot-all { background:#9b59b6; }
+  .dot-prog { background:var(--progress); }
+  .dot-done { background:var(--success); }
+
+  .books-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap:18px; }
+  .book-card { background:var(--white); border-radius:14px; overflow:hidden; cursor:pointer; border:1.5px solid rgba(232,185,49,0.2); box-shadow:0 2px 12px rgba(0,0,0,0.06); transition: all 0.25s; }
+  .book-card:hover { transform:translateY(-4px); box-shadow:0 12px 32px rgba(26,26,46,0.12); border-color:var(--gold); }
+  .book-cover { aspect-ratio: 3/4; display:flex; align-items:center; justify-content:center; font-size:48px; position:relative; overflow:hidden; }
+  .cover-1 { background: linear-gradient(135deg,#667eea,#764ba2); }
+  .cover-2 { background: linear-gradient(135deg,#f093fb,#f5576c); }
+  .cover-3 { background: linear-gradient(135deg,#4facfe,#00f2fe); }
+  .cover-4 { background: linear-gradient(135deg,#43e97b,#38f9d7); }
+  .cover-badge { position:absolute; top:10px; right:10px; color:white; font-size:10px; font-weight:600; padding:3px 8px; border-radius:20px; }
+  .badge-done { background:rgba(46,204,113,0.75); }
+  .badge-progress { background:rgba(52,152,219,0.75); }
+  .badge-pending { background:rgba(100,100,120,0.65); }
+  .book-info { padding:14px; }
+  .book-title { font-size:14px; font-weight:700; color:var(--navy); margin-bottom:3px; line-height:1.3; }
+  .book-author { font-size:11px; color:#555; margin-bottom:8px; }
+  .book-meta { display:flex; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap; }
+  .lang-tag { font-size:10px; font-weight:600; padding:2px 7px; border-radius:4px; background:rgba(26,26,46,0.08); color:var(--navy-light); }
+  .arrow-tag { font-size:10px; color:var(--gray-400); }
+  .progress-wrap { margin-top:4px; }
+  .progress-label { display:flex; justify-content:space-between; font-size:10px; color:#555; margin-bottom:4px; }
+  .progress-bar { height:5px; background:var(--gray-200); border-radius:10px; overflow:hidden; }
+  .progress-fill { height:100%; border-radius:10px; }
+  .fill-done { background:var(--success); }
+  .fill-progress { background: linear-gradient(90deg,var(--progress),#5dade2); }
+  .book-date { font-size:10px; color:var(--gray-400); margin-top:8px; }
+  .book-actions { display:flex; gap:6px; padding:10px 14px; border-top:1px solid var(--gray-200); }
+  .action-btn { flex:1; padding:6px; border-radius:6px; border:none; cursor:pointer; font-size:11px; font-weight:600; transition:all 0.2s; }
+  .action-view { background:var(--gold); color:var(--navy); }
+  .action-view:hover { background:var(--gold-light); }
+  .action-more { background:var(--gray-100); color:var(--navy); }
+  .action-more:hover { background:var(--gray-200); }
+
+  .books-list { display:none; flex-direction:column; gap:10px; }
+  .list-item { background:var(--white); border-radius:12px; padding:16px 20px; display:flex; align-items:center; gap:16px; border:1.5px solid var(--gray-200); cursor:pointer; transition: all 0.2s; }
+  .list-item:hover { border-color:var(--gold); box-shadow:0 4px 16px rgba(26,26,46,0.08); }
+  .list-cover { width:48px; height:64px; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:24px; flex-shrink:0; }
+  .list-info { flex:1; min-width:0; }
+  .list-title { font-size:15px; font-weight:700; color:var(--navy); margin-bottom:2px; }
+  .list-author { font-size:12px; color:var(--gray-400); margin-bottom:6px; }
+  .list-meta { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .list-progress { display:flex; align-items:center; gap:10px; min-width:160px; flex-shrink:0; }
+  .list-progress-bar { flex:1; height:6px; background:var(--gray-200); border-radius:10px; overflow:hidden; }
+  .list-date { font-size:11px; color:var(--gray-400); min-width:90px; text-align:right; flex-shrink:0; }
+  .status-badge { font-size:10px; font-weight:600; padding:3px 8px; border-radius:20px; }
+  .sb-done { background:rgba(46,204,113,0.12); color:#27ae60; }
+  .sb-progress { background:rgba(52,152,219,0.12); color:#2980b9; }
+  .sb-pending { background:rgba(150,150,170,0.15); color:var(--gray-600); }
+
+  .empty-state { display:none; flex-direction:column; align-items:center; justify-content:center; padding:80px 20px; text-align:center; }
+  .empty-icon { font-size:72px; margin-bottom:20px; opacity:0.4; }
+  .empty-title { font-size:20px; font-weight:700; color:var(--navy); margin-bottom:8px; }
+  .empty-desc { font-size:14px; color:var(--gray-400); margin-bottom:24px; line-height:1.6; }
+
+  @media(max-width:768px) {
+    .sidebar { transform:translateX(-100%); }
+    .sidebar.open { transform:translateX(0); }
+    .overlay.show { display:block; }
+    .main { margin-left:0; }
+    .hamburger { display:flex; }
+    .filter-group { flex-wrap:wrap; gap:6px; }
+    .books-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap:12px; }
+    .list-progress, .list-date { display:none; }
+    .topbar { padding:12px 16px; }
+    .content { padding:16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <img src="../assets/logo-rebook-ai.jpg" alt="ReBook AI" style="height:36px; border-radius:6px;">
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">메인</div>
+    <a href="dashboard.html" class="sidebar-item"><span class="sidebar-icon">📊</span> 대시보드</a>
+    <a href="library.html" class="sidebar-item active"><span class="sidebar-icon">📖</span> 내 서재</a>
+    <a href="settings.html" class="sidebar-item"><span class="sidebar-icon">⚙️</span> 설정</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">번역</div>
+    <a href="upload.html" class="sidebar-item"><span class="sidebar-icon">⬆️</span> 책 업로드</a>
+    <a href="progress.html" class="sidebar-item"><span class="sidebar-icon">🔄</span> 번역 진행 상태</a>
+    <a href="result.html" class="sidebar-item"><span class="sidebar-icon">📋</span> 번역 결과</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">콘텐츠 확장</div>
+    <a href="ai-content.html" class="sidebar-item"><span class="sidebar-icon">🤖</span> AI 확장 콘텐츠</a>
+    <a href="summary-studio.html" class="sidebar-item"><span class="sidebar-icon">🎨</span> 요약 스튜디오</a>
+    <a href="gallery.html" class="sidebar-item"><span class="sidebar-icon">🖼️</span> 이미지 갤러리</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">출판</div>
+    <a href="publish-edit.html" class="sidebar-item"><span class="sidebar-icon">📰</span> 출판편집</a>
+    <a href="publish.html" class="sidebar-item"><span class="sidebar-icon">📤</span> 공유/출판</a>
+    <a href="notes.html" class="sidebar-item"><span class="sidebar-icon">📝</span> 지식 노트</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">도움말</div>
+    <a href="manual.html" class="sidebar-item"><span class="sidebar-icon">📚</span> 매뉴얼</a>
+    <a href="architecture.html" class="sidebar-item"><span class="sidebar-icon">🏗️</span> 구조도</a>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="hamburger" onclick="toggleSidebar()">
+        <span></span><span></span><span></span>
+      </button>
+      <div>
+        <div class="page-title">📖 내 서재</div>
+        <div class="page-subtitle">번역 프로젝트 관리</div>
+      </div>
+    </div>
+    <div>
+      <a href="upload.html"><button class="btn btn-gold">+ 책 업로드</button></a>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="stats-bar">
+      <div class="stat-chip"><div class="dot dot-all"></div><div><div class="count" id="statTotal">4</div><div class="label">전체</div></div></div>
+      <div class="stat-chip"><div class="dot dot-prog"></div><div><div class="count" id="statProgress">2</div><div class="label">진행중</div></div></div>
+      <div class="stat-chip"><div class="dot dot-done"></div><div><div class="count" id="statDone">1</div><div class="label">완료</div></div></div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-bar">
+        <span class="search-icon">🔍</span>
+        <input type="text" class="search-input" placeholder="책 제목, 저자 검색..." id="searchInput" oninput="filterBooks()">
+      </div>
+      <div class="filter-group">
+        <select id="filterLang" onchange="filterBooks()">
+          <option value="all">🌐 전체 언어</option>
+          <option value="영어">🇺🇸 영어</option>
+          <option value="일본어">🇯🇵 일본어</option>
+          <option value="중국어">🇨🇳 중국어</option>
+          <option value="독일어">🇩🇪 독일어</option>
+        </select>
+        <select id="filterStatus" onchange="filterBooks()">
+          <option value="all">전체 상태</option>
+          <option value="완료">✅ 완료</option>
+          <option value="진행중">🔄 진행중</option>
+          <option value="대기">⏳ 대기</option>
+        </select>
+        <select id="sortBy" onchange="filterBooks()">
+          <option value="recent">최근 순</option>
+          <option value="title">제목 순</option>
+          <option value="progress">진행률 순</option>
+        </select>
+      </div>
+      <div class="view-toggle">
+        <button class="view-btn active" id="gridViewBtn" onclick="setView('grid')" title="그리드 뷰">⊞</button>
+        <button class="view-btn" id="listViewBtn" onclick="setView('list')" title="리스트 뷰">☰</button>
+      </div>
+    </div>
+
+    <div class="books-grid" id="booksGrid"></div>
+    <div class="books-list" id="booksList"></div>
+
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">📚</div>
+      <div class="empty-title">아직 업로드된 책이 없습니다</div>
+      <div class="empty-desc">외국어 책을 업로드하면 AI가 자동으로<br>번역하고 지식 콘텐츠를 생성해드립니다.</div>
+      <a href="upload.html"><button class="btn btn-gold" style="padding:12px 28px;font-size:15px;">+ 첫 번째 책 업로드하기</button></a>
+    </div>
+  </div>
+</main>
+
+<script>
+const BOOKS = [
+  { id:1, title:"Zero to One", subtitle:"제로 투 원", author:"Peter Thiel", fromLang:"영어", toLang:"한국어", status:"완료", progress:100, coverClass:"cover-1", emoji:"🚀", chapters:14, completedChapters:14, date:"2026.03.15", pages:224, genre:"경영/창업" },
+  { id:2, title:"Thinking, Fast and Slow", subtitle:"생각에 관한 생각", author:"Daniel Kahneman", fromLang:"영어", toLang:"한국어", status:"진행중", progress:67, coverClass:"cover-2", emoji:"🧠", chapters:38, completedChapters:25, date:"2026.03.20", pages:512, genre:"심리학" },
+  { id:3, title:"Die Kunst des klaren Denkens", subtitle:"명확하게 생각하는 기술", author:"Rolf Dobelli", fromLang:"독일어", toLang:"한국어", status:"진행중", progress:34, coverClass:"cover-3", emoji:"💡", chapters:52, completedChapters:18, date:"2026.03.22", pages:288, genre:"자기계발" },
+  { id:4, title:"人工知能と経営戦略", subtitle:"AI와 경영전략", author:"松尾豊", fromLang:"일본어", toLang:"한국어", status:"대기", progress:0, coverClass:"cover-4", emoji:"🤖", chapters:10, completedChapters:0, date:"2026.03.25", pages:196, genre:"경영/IT" }
+];
+
+let currentView = 'grid';
+
+function badgeClass(s){ return s==='완료'?'badge-done':s==='진행중'?'badge-progress':'badge-pending'; }
+function chipClass(s){ return s==='완료'?'sb-done':s==='진행중'?'sb-progress':'sb-pending'; }
+function fillClass(s){ return s==='완료'?'fill-done':'fill-progress'; }
+
+function renderGrid(books){
+  document.getElementById('booksGrid').innerHTML = books.map(b=>`
+    <div class="book-card" onclick="openBook(${b.id})">
+      <div class="book-cover ${b.coverClass}">
+        <span>${b.emoji}</span>
+        <span class="cover-badge ${badgeClass(b.status)}">${b.status}</span>
+      </div>
+      <div class="book-info">
+        <div class="book-title">${b.title}</div>
+        <div class="book-author">${b.author} · ${b.genre}</div>
+        <div class="book-meta">
+          <span class="lang-tag">${b.fromLang}</span>
+          <span class="arrow-tag">→</span>
+          <span class="lang-tag">${b.toLang}</span>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-label"><span>챕터 ${b.completedChapters}/${b.chapters}</span><span>${b.progress}%</span></div>
+          <div class="progress-bar"><div class="progress-fill ${fillClass(b.status)}" style="width:${b.progress}%"></div></div>
+        </div>
+        <div class="book-date">📅 ${b.date} · ${b.pages}p</div>
+      </div>
+      <div class="book-actions">
+        <button class="action-btn action-view" onclick="event.stopPropagation();openBook(${b.id})">보기</button>
+        <button class="action-btn action-more" onclick="event.stopPropagation();showMore(${b.id})">···</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderList(books){
+  document.getElementById('booksList').innerHTML = books.map(b=>`
+    <div class="list-item" onclick="openBook(${b.id})">
+      <div class="list-cover ${b.coverClass}">${b.emoji}</div>
+      <div class="list-info">
+        <div class="list-title">${b.title}</div>
+        <div class="list-author">${b.author}</div>
+        <div class="list-meta">
+          <span class="lang-tag">${b.fromLang} → ${b.toLang}</span>
+          <span class="lang-tag">${b.genre}</span>
+          <span class="status-badge ${chipClass(b.status)}">${b.status}</span>
+        </div>
+      </div>
+      <div class="list-progress">
+        <span style="font-size:11px;color:var(--gray-400)">${b.progress}%</span>
+        <div class="list-progress-bar"><div class="progress-fill ${fillClass(b.status)}" style="width:${b.progress}%"></div></div>
+      </div>
+      <div class="list-date">${b.date}</div>
+    </div>
+  `).join('');
+}
+
+function filterBooks(){
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const lang = document.getElementById('filterLang').value;
+  const status = document.getElementById('filterStatus').value;
+  const sort = document.getElementById('sortBy').value;
+
+  let r = BOOKS.filter(b=>{
+    const mQ = !q||b.title.toLowerCase().includes(q)||b.author.toLowerCase().includes(q)||b.subtitle.includes(q);
+    const mL = lang==='all'||b.fromLang===lang;
+    const mS = status==='all'||b.status===status;
+    return mQ&&mL&&mS;
+  });
+
+  if(sort==='title') r.sort((a,b)=>a.title.localeCompare(b.title));
+  else if(sort==='progress') r.sort((a,b)=>b.progress-a.progress);
+
+  const empty=document.getElementById('emptyState');
+  const grid=document.getElementById('booksGrid');
+  const list=document.getElementById('booksList');
+
+  if(!r.length){
+    empty.style.display='flex'; grid.style.display='none'; list.style.display='none';
+  } else {
+    empty.style.display='none';
+    if(currentView==='grid'){ grid.style.display='grid'; list.style.display='none'; renderGrid(r); }
+    else { grid.style.display='none'; list.style.display='flex'; renderList(r); }
+  }
+  document.getElementById('statTotal').textContent=r.length;
+  document.getElementById('statProgress').textContent=r.filter(b=>b.status==='진행중').length;
+  document.getElementById('statDone').textContent=r.filter(b=>b.status==='완료').length;
+}
+
+function setView(v){
+  currentView=v;
+  document.getElementById('gridViewBtn').classList.toggle('active',v==='grid');
+  document.getElementById('listViewBtn').classList.toggle('active',v==='list');
+  filterBooks();
+}
+function openBook(id){ window.location.href=`result.html?id=${id}`; }
+function showMore(id){
+  const b=BOOKS.find(x=>x.id===id);
+  if(!b) return;
+  alert(`📖 ${b.title}\n저자: ${b.author}\n장르: ${b.genre}\n분량: ${b.pages}p · 챕터 ${b.chapters}개\n상태: ${b.status} (${b.progress}%)`);
+}
+function toggleSidebar(){ document.getElementById('sidebar').classList.toggle('open'); document.getElementById('overlay').classList.toggle('show'); }
+function closeSidebar(){ document.getElementById('sidebar').classList.remove('open'); document.getElementById('overlay').classList.remove('show'); }
+
+filterBooks();
+</script>
+<script src="../js/gemini-client.js"></script>
+<script src="../js/chatbot-widget.js"></script>
+</body>
+</html>

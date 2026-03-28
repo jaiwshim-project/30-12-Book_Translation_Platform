@@ -1,0 +1,223 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 750" width="1100" height="750">
+  <defs>
+    <style>
+      .title { font-family: 'Segoe UI', sans-serif; font-size: 18px; font-weight: 800; fill: #1a1a2e; }
+      .group-title { font-family: 'Segoe UI', sans-serif; font-size: 13px; font-weight: 800; fill: #444; }
+      .node-num { font-family: 'Segoe UI', sans-serif; font-size: 11px; font-weight: 700; fill: #777; }
+      .node-label { font-family: 'Segoe UI', sans-serif; font-size: 13px; font-weight: 700; fill: #222; opacity: 1; }
+      .node-url { font-family: 'Segoe UI', sans-serif; font-size: 10px; font-weight: 400; fill: #999; }
+      .sub-label { font-family: 'Segoe UI', sans-serif; font-size: 10px; font-weight: 700; fill: #555; opacity: 1; }
+      .legend-text { font-family: 'Segoe UI', sans-serif; font-size: 11px; font-weight: 700; fill: #444; }
+    </style>
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#e8b931"/>
+    </marker>
+    <marker id="arrowhead-purple" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#c084fc"/>
+    </marker>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="1" dy="2" stdDeviation="2" flood-color="#00000015"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1100" height="750" fill="#ffffff"/>
+
+  <!-- Title -->
+  <text x="550" y="38" text-anchor="middle" class="title">ReBook AI &#x2014; &#xBA54;&#xB274; &#xAD6C;&#xC870; &#xBC0F; &#xC0AC;&#xC6A9;&#xC790; &#xD750;&#xB984;</text>
+  <line x1="80" y1="50" x2="1020" y2="50" stroke="#e0e0e0" stroke-width="1.5"/>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- GROUP 1: 준비 (Blue) — x=30 -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <rect x="30" y="62" width="178" height="268" rx="12" fill="#EBF5FF" stroke="#1F6BFF" stroke-width="2" filter="url(#shadow)"/>
+  <!-- Header bar -->
+  <rect x="30" y="62" width="178" height="34" rx="12" fill="#1F6BFF"/>
+  <rect x="30" y="82" width="178" height="14" fill="#1F6BFF"/>
+  <text x="119" y="83" text-anchor="middle" font-family="'Segoe UI',sans-serif" font-size="13" font-weight="800" fill="#ffffff">&#x2460; &#xC900;&#xBE44;</text>
+
+  <!-- Node 1: 대시보드 -->
+  <rect x="44" y="106" width="150" height="60" rx="8" fill="#ffffff" stroke="#1F6BFF" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="58" y="126" class="node-num">[1]</text>
+  <text x="76" y="126" class="node-label">&#x1F4CA; &#xB300;&#xC2DC;&#xBCF4;&#xB4DC;</text>
+  <text x="58" y="142" class="node-url">dashboard.html</text>
+
+  <!-- Node 2: 내 서재 -->
+  <rect x="44" y="176" width="150" height="60" rx="8" fill="#ffffff" stroke="#1F6BFF" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="58" y="196" class="node-num">[2]</text>
+  <text x="76" y="196" class="node-label">&#x1F4D6; &#xB0B4; &#xC11C;&#xC7AC;</text>
+  <text x="58" y="212" class="node-url">library.html</text>
+
+  <!-- Node 3: 설정 -->
+  <rect x="44" y="246" width="150" height="60" rx="8" fill="#ffffff" stroke="#1F6BFF" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="58" y="266" class="node-num">[3]</text>
+  <text x="76" y="266" class="node-label">&#x2699;&#xFE0F; &#xC124;&#xC815;</text>
+  <text x="58" y="282" class="node-url">settings.html</text>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- GROUP 2: 번역 (Yellow) — x=250 -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <rect x="250" y="62" width="178" height="268" rx="12" fill="#FFF8E1" stroke="#F59E0B" stroke-width="2" filter="url(#shadow)"/>
+  <rect x="250" y="62" width="178" height="34" rx="12" fill="#F59E0B"/>
+  <rect x="250" y="82" width="178" height="14" fill="#F59E0B"/>
+  <text x="339" y="83" text-anchor="middle" font-family="'Segoe UI',sans-serif" font-size="13" font-weight="800" fill="#ffffff">&#x2461; &#xBC88;&#xC5ED;</text>
+
+  <!-- Node 4: 책 업로드 -->
+  <rect x="264" y="106" width="150" height="60" rx="8" fill="#ffffff" stroke="#F59E0B" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="278" y="126" class="node-num">[4]</text>
+  <text x="296" y="126" class="node-label">&#x2B06;&#xFE0F; &#xCC45; &#xC5C5;&#xB85C;&#xB4DC;</text>
+  <text x="278" y="142" class="node-url">upload.html</text>
+
+  <!-- Node 5: 번역 진행 -->
+  <rect x="264" y="176" width="150" height="60" rx="8" fill="#ffffff" stroke="#F59E0B" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="278" y="196" class="node-num">[5]</text>
+  <text x="296" y="196" class="node-label">&#x1F504; &#xBC88;&#xC5ED; &#xC9C4;&#xD589;</text>
+  <text x="278" y="212" class="node-url">progress.html</text>
+
+  <!-- Node 6: 번역 결과 -->
+  <rect x="264" y="246" width="150" height="60" rx="8" fill="#ffffff" stroke="#F59E0B" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="278" y="266" class="node-num">[6]</text>
+  <text x="296" y="266" class="node-label">&#x1F4CB; &#xBC88;&#xC5ED; &#xACB0;&#xACFC;</text>
+  <text x="278" y="282" class="node-url">result.html</text>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- GROUP 3: 콘텐츠 확장 (Green) — x=470 -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <rect x="470" y="62" width="190" height="268" rx="12" fill="#E8F5E9" stroke="#10B981" stroke-width="2" filter="url(#shadow)"/>
+  <rect x="470" y="62" width="190" height="34" rx="12" fill="#10B981"/>
+  <rect x="470" y="82" width="190" height="14" fill="#10B981"/>
+  <text x="565" y="83" text-anchor="middle" font-family="'Segoe UI',sans-serif" font-size="13" font-weight="800" fill="#ffffff">&#x2462; &#xCF58;&#xD150;&#xCE20; &#xD655;&#xC7A5;</text>
+
+  <!-- Node 7: AI 확장 -->
+  <rect x="484" y="106" width="162" height="60" rx="8" fill="#ffffff" stroke="#10B981" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="498" y="126" class="node-num">[7]</text>
+  <text x="516" y="126" class="node-label">&#x1F916; AI &#xD655;&#xC7A5;</text>
+  <text x="498" y="142" class="node-url">ai-content.html</text>
+
+  <!-- Node 8: 요약 스튜디오 -->
+  <rect x="484" y="176" width="162" height="60" rx="8" fill="#ffffff" stroke="#10B981" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="498" y="196" class="node-num">[8]</text>
+  <text x="516" y="196" class="node-label">&#x1F3A8; &#xC694;&#xC57D; &#xC2A4;&#xD29C;&#xB514;&#xC624;</text>
+  <text x="498" y="212" class="node-url">summary-studio.html</text>
+
+  <!-- Node 9: 이미지 갤러리 -->
+  <rect x="484" y="246" width="162" height="60" rx="8" fill="#ffffff" stroke="#10B981" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="498" y="266" class="node-num">[9]</text>
+  <text x="516" y="266" class="node-label">&#x1F5BC;&#xFE0F; &#xC774;&#xBBF8;&#xC9C0; &#xAE64;&#xB7EC;&#xB9AC;</text>
+  <text x="498" y="282" class="node-url">gallery.html</text>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- GROUP 4: 출판 (Purple) — x=706, y=62, w=364, h=418 -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <rect x="706" y="62" width="364" height="418" rx="12" fill="#F3E5F5" stroke="#8B5CF6" stroke-width="2" filter="url(#shadow)"/>
+  <rect x="706" y="62" width="364" height="34" rx="12" fill="#8B5CF6"/>
+  <rect x="706" y="82" width="364" height="14" fill="#8B5CF6"/>
+  <text x="888" y="83" text-anchor="middle" font-family="'Segoe UI',sans-serif" font-size="13" font-weight="800" fill="#ffffff">&#x2463; &#xCD9C;&#xD310;</text>
+
+  <!-- Node 10: 출판편집 -->
+  <rect x="720" y="106" width="162" height="60" rx="8" fill="#ffffff" stroke="#8B5CF6" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="734" y="126" class="node-num">[10]</text>
+  <text x="758" y="126" class="node-label">&#x1F4F0; &#xCD9C;&#xD310;&#xD3B8;&#xC9D1;</text>
+  <text x="734" y="142" class="node-url">publish-edit.html</text>
+
+  <!-- Sub-node container -->
+  <rect x="896" y="98" width="160" height="228" rx="8" fill="#faf5ff" stroke="#8B5CF6" stroke-width="1.2" stroke-dasharray="5,3"/>
+  <text x="976" y="116" text-anchor="middle" font-family="'Segoe UI',sans-serif" font-size="10" font-weight="800" fill="#8B5CF6">&#xC11C;&#xBE0C; &#xBA54;&#xB274;</text>
+  <line x1="896" y1="121" x2="1056" y2="121" stroke="#8B5CF6" stroke-width="0.8" stroke-dasharray="3,3"/>
+
+  <rect x="906" y="128" width="140" height="26" rx="5" fill="#ffffff" stroke="#c084fc" stroke-width="1"/>
+  <text x="916" y="145" class="sub-label">&#x1F4CC; &#xC81C;&#xBAA9;&#xD3B8;&#xC9D1;</text>
+
+  <rect x="906" y="161" width="140" height="26" rx="5" fill="#ffffff" stroke="#c084fc" stroke-width="1"/>
+  <text x="916" y="178" class="sub-label">&#x1F4D1; &#xBAA9;&#xCC28;&#xAD6C;&#xC131;</text>
+
+  <rect x="906" y="194" width="140" height="26" rx="5" fill="#ffffff" stroke="#c084fc" stroke-width="1"/>
+  <text x="916" y="211" class="sub-label">&#x1F4C4; &#xBCF8;&#xBB38;&#xD3B8;&#xC9D1;</text>
+
+  <rect x="906" y="227" width="140" height="26" rx="5" fill="#ffffff" stroke="#c084fc" stroke-width="1"/>
+  <text x="916" y="244" class="sub-label">&#x1F441;&#xFE0F; &#xBBF8;&#xB9AC;&#xBCF4;&#xAE30;</text>
+
+  <rect x="906" y="260" width="140" height="26" rx="5" fill="#ffffff" stroke="#c084fc" stroke-width="1"/>
+  <text x="916" y="277" class="sub-label">&#x1F4E4; &#xB0B4;&#xBCF4;&#xB0B4;&#xAE30;</text>
+
+  <!-- Connector: Node10 → sub-nodes -->
+  <path d="M 882 136 C 892 136 896 175 896 175" stroke="#c084fc" stroke-width="1.5" stroke-dasharray="4,3" fill="none" marker-end="url(#arrowhead-purple)"/>
+
+  <!-- Node 11: 공유/출판 -->
+  <rect x="720" y="176" width="162" height="60" rx="8" fill="#ffffff" stroke="#8B5CF6" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="734" y="196" class="node-num">[11]</text>
+  <text x="758" y="196" class="node-label">&#x1F4E4; &#xACF5;&#xC720;/&#xCD9C;&#xD310;</text>
+  <text x="734" y="212" class="node-url">publish.html</text>
+
+  <!-- Node 12: 지식 노트 -->
+  <rect x="720" y="246" width="162" height="60" rx="8" fill="#ffffff" stroke="#8B5CF6" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="734" y="266" class="node-num">[12]</text>
+  <text x="758" y="266" class="node-label">&#x1F4DD; &#xC9C0;&#xC2DD; &#xB178;&#xD2B8;</text>
+  <text x="734" y="282" class="node-url">notes.html</text>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- GROUP 5: 도움말 (Gray) — x=706, y=505 -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <rect x="706" y="506" width="364" height="152" rx="12" fill="#F5F5F5" stroke="#9CA3AF" stroke-width="2" filter="url(#shadow)"/>
+  <rect x="706" y="506" width="364" height="34" rx="12" fill="#9CA3AF"/>
+  <rect x="706" y="526" width="364" height="14" fill="#9CA3AF"/>
+  <text x="888" y="527" text-anchor="middle" font-family="'Segoe UI',sans-serif" font-size="13" font-weight="800" fill="#ffffff">&#x2464; &#xB3C4;&#xC6C0;&#xB9D0;</text>
+
+  <!-- Node 13: 매뉴얼 -->
+  <rect x="720" y="552" width="155" height="60" rx="8" fill="#ffffff" stroke="#9CA3AF" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="734" y="572" class="node-num">[13]</text>
+  <text x="758" y="572" class="node-label">&#x1F4DA; &#xB9E4;&#xB274;&#xC5BC;</text>
+  <text x="734" y="588" class="node-url">manual.html</text>
+
+  <!-- Node 14: 구조도 -->
+  <rect x="897" y="552" width="159" height="60" rx="8" fill="#ffffff" stroke="#9CA3AF" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="911" y="572" class="node-num">[14]</text>
+  <text x="935" y="572" class="node-label">&#x1F3D7;&#xFE0F; &#xAD6C;&#xC870;&#xB3C4;</text>
+  <text x="911" y="588" class="node-url">architecture.html</text>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- ARROWS between groups -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+
+  <!-- Group 1 → Group 2 -->
+  <line x1="208" y1="196" x2="250" y2="196" stroke="#e8b931" stroke-width="2.5" marker-end="url(#arrowhead)"/>
+
+  <!-- Group 2 → Group 3 -->
+  <line x1="428" y1="196" x2="470" y2="196" stroke="#e8b931" stroke-width="2.5" marker-end="url(#arrowhead)"/>
+
+  <!-- Group 3 → Group 4 -->
+  <line x1="660" y1="196" x2="706" y2="196" stroke="#e8b931" stroke-width="2.5" marker-end="url(#arrowhead)"/>
+
+  <!-- Group 4 bottom → Group 5 top (vertical) -->
+  <line x1="888" y1="480" x2="888" y2="506" stroke="#e8b931" stroke-width="2.5" marker-end="url(#arrowhead)"/>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- LEGEND -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <rect x="30" y="400" width="650" height="95" rx="10" fill="#fafafa" stroke="#e0e0e0" stroke-width="1.2"/>
+  <text x="50" y="422" font-family="'Segoe UI',sans-serif" font-size="12" font-weight="800" fill="#666">&#xBC94;&#xB840;</text>
+
+  <!-- Row 1: color swatches -->
+  <rect x="50" y="432" width="14" height="14" rx="3" fill="#EBF5FF" stroke="#1F6BFF" stroke-width="1.5"/>
+  <text x="70" y="444" class="legend-text">&#x2460; &#xC900;&#xBE44;</text>
+
+  <rect x="140" y="432" width="14" height="14" rx="3" fill="#FFF8E1" stroke="#F59E0B" stroke-width="1.5"/>
+  <text x="160" y="444" class="legend-text">&#x2461; &#xBC88;&#xC5ED;</text>
+
+  <rect x="230" y="432" width="14" height="14" rx="3" fill="#E8F5E9" stroke="#10B981" stroke-width="1.5"/>
+  <text x="250" y="444" class="legend-text">&#x2462; &#xCF58;&#xD150;&#xCE20; &#xD655;&#xC7A5;</text>
+
+  <rect x="370" y="432" width="14" height="14" rx="3" fill="#F3E5F5" stroke="#8B5CF6" stroke-width="1.5"/>
+  <text x="390" y="444" class="legend-text">&#x2463; &#xCD9C;&#xD310;</text>
+
+  <rect x="450" y="432" width="14" height="14" rx="3" fill="#F5F5F5" stroke="#9CA3AF" stroke-width="1.5"/>
+  <text x="470" y="444" class="legend-text">&#x2464; &#xB3C4;&#xC6C0;&#xB9D0;</text>
+
+  <!-- Row 2: arrow meanings -->
+  <line x1="50" y1="468" x2="88" y2="468" stroke="#e8b931" stroke-width="2.5" marker-end="url(#arrowhead)"/>
+  <text x="98" y="472" class="legend-text">&#xC0AC;&#xC6A9;&#xC790; &#xD750;&#xB984; (&#xC8FC;&#xC694; &#xACBD;&#xB85C;)</text>
+
+  <line x1="310" y1="468" x2="348" y2="468" stroke="#c084fc" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrowhead-purple)"/>
+  <text x="358" y="472" class="legend-text">&#xC11C;&#xBE0C; &#xBA54;&#xB274; &#xC5F0;&#xACB0;</text>
+
+</svg>

@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>책 업로드 - ReBook AI</title>
+<style>
+  :root {
+    --navy: #1a1a2e;
+    --navy-mid: #16213e;
+    --navy-light: #0f3460;
+    --gold: #e8b931;
+    --gold-light: #f5cc5a;
+    --white: #ffffff;
+    --gray-100: #f4f4f8;
+    --gray-200: #e2e2ea;
+    --gray-400: #9999aa;
+    --gray-600: #55556a;
+    --success: #2ecc71;
+    --sidebar-w: 240px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: system-ui, -apple-system, sans-serif; background:var(--gray-100); color:var(--navy); display:flex; min-height:100vh; }
+
+  /* SIDEBAR */
+  .sidebar {
+    width:var(--sidebar-w); background:#16213e; min-height:100vh;
+    position:fixed; top:0; left:0; display:flex; flex-direction:column;
+    z-index:100; transition:transform 0.3s;
+  }
+  .sidebar-logo { padding:20px 16px; border-bottom:1px solid rgba(232,185,49,0.2); display:flex; align-items:center; gap:10px; }
+  .logo-icon { font-size:24px; }
+  .logo-text { color:var(--gold); font-weight:700; font-size:14px; line-height:1.3; }
+  .sidebar-section { padding:8px 0; }
+  .sidebar-label { font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:1px; color:rgba(255,255,255,0.85); padding:8px 16px 4px; }
+  .sidebar-item { display:flex; align-items:center; gap:10px; padding:10px 16px; color:rgba(255,255,255,0.9); text-decoration:none; font-size:13px; transition:all 0.2s; border-left:3px solid transparent; }
+  .sidebar-item:hover { background:rgba(255,255,255,0.05); color:var(--white); }
+  .sidebar-item.active { background:rgba(232,185,49,0.1); color:var(--gold); border-left-color:var(--gold); }
+  .sidebar-icon { font-size:16px; width:20px; text-align:center; }
+
+  /* MAIN */
+  .main { margin-left:var(--sidebar-w); flex:1; display:flex; flex-direction:column; }
+  .topbar { background:var(--white); border-bottom:1px solid var(--gray-200); padding:14px 24px; display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:50; }
+  .hamburger { display:none; flex-direction:column; gap:5px; cursor:pointer; padding:4px; background:none; border:none; }
+  .hamburger span { width:22px; height:2px; background:var(--navy); border-radius:2px; display:block; }
+  .page-title { font-size:18px; font-weight:700; color:var(--navy); }
+  .page-subtitle { font-size:12px; color:#555; }
+  .content { padding:24px; flex:1; max-width:900px; margin:0 auto; width:100%; }
+  .overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:90; }
+
+  /* UPLOAD AREA */
+  .upload-section { margin-bottom:28px; }
+  .section-title { font-size:16px; font-weight:700; color:var(--navy); margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+  .section-num { background:var(--gold); color:var(--navy); width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; flex-shrink:0; }
+
+  .drop-zone {
+    border:2.5px dashed rgba(232,185,49,0.3);
+    border-radius:20px;
+    padding:60px 40px;
+    text-align:center;
+    background:var(--white);
+    cursor:pointer;
+    transition:all 0.3s;
+    position:relative;
+  }
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color:var(--gold);
+    background:rgba(232,185,49,0.03);
+    transform:scale(1.005);
+  }
+  .drop-zone.drag-over { border-color:var(--gold); background:rgba(232,185,49,0.06); }
+  .drop-icon { font-size:64px; margin-bottom:16px; display:block; }
+  .drop-title { font-size:20px; font-weight:700; color:var(--navy); margin-bottom:8px; }
+  .drop-subtitle { font-size:14px; color:#444; margin-bottom:20px; line-height:1.5; }
+  .format-chips { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:20px; }
+  .format-chip {
+    padding:5px 14px; border-radius:20px; font-size:12px; font-weight:700;
+    border:1.5px solid; cursor:default;
+  }
+  .chip-pdf { border-color:#e74c3c; color:#e74c3c; background:rgba(231,76,60,0.06); }
+  .chip-epub { border-color:#3498db; color:#3498db; background:rgba(52,152,219,0.06); }
+  .chip-docx { border-color:#2196F3; color:#2196F3; background:rgba(33,150,243,0.06); }
+  .browse-btn {
+    display:inline-block; padding:12px 28px; background:var(--navy); color:var(--white);
+    border-radius:10px; font-size:14px; font-weight:600; cursor:pointer;
+    transition:all 0.2s; border:none;
+  }
+  .browse-btn:hover { background:var(--navy-light); transform:translateY(-1px); }
+  #fileInput { display:none; }
+
+  /* FILE PREVIEW */
+  .file-preview {
+    display:none; background:var(--white); border-radius:16px;
+    border:1.5px solid var(--gray-200); overflow:hidden;
+    margin-top:16px;
+  }
+  .preview-header {
+    padding:16px 20px; background:rgba(26,26,46,0.03);
+    border-bottom:1px solid var(--gray-200);
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .preview-header-left { display:flex; align-items:center; gap:12px; }
+  .file-type-icon { font-size:32px; }
+  .file-name { font-size:15px; font-weight:700; color:var(--navy); }
+  .file-size { font-size:12px; color:#444; margin-top:2px; }
+  .remove-btn { background:none; border:none; cursor:pointer; font-size:20px; color:var(--gray-400); padding:4px; border-radius:6px; transition:all 0.2s; }
+  .remove-btn:hover { color:#e74c3c; background:rgba(231,76,60,0.08); }
+  .preview-body { padding:20px; }
+  .preview-meta { display:grid; grid-template-columns: repeat(3,1fr); gap:12px; }
+  .meta-item { text-align:center; padding:12px; background:var(--gray-100); border-radius:10px; }
+  .meta-val { font-size:18px; font-weight:700; color:var(--navy); }
+  .meta-lbl { font-size:11px; color:#444; margin-top:2px; }
+
+  /* OPTIONS */
+  .options-grid { display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
+  .option-card {
+    background:var(--white); border-radius:14px; padding:20px;
+    border:1.5px solid rgba(232,185,49,0.15);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .option-label { font-size:13px; font-weight:700; color:var(--navy); margin-bottom:10px; display:flex; align-items:center; gap:6px; }
+  .option-icon { font-size:16px; }
+  .option-select, .option-radio-group { width:100%; }
+  select.opt-select {
+    width:100%; padding:10px 12px; border-radius:8px; border:1.5px solid var(--gray-200);
+    font-size:13px; color:var(--navy); background:var(--white); cursor:pointer; outline:none;
+    transition:border-color 0.2s;
+  }
+  select.opt-select:focus { border-color:var(--gold); }
+
+  .radio-group { display:flex; flex-direction:column; gap:8px; }
+  .radio-item {
+    display:flex; align-items:flex-start; gap:10px; cursor:pointer;
+    padding:8px 10px; border-radius:8px; border:1.5px solid var(--gray-200);
+    transition:all 0.2s;
+  }
+  .radio-item:hover { border-color:var(--gold); background:rgba(232,185,49,0.03); }
+  .radio-item.selected { border-color:var(--gold); background:rgba(232,185,49,0.07); }
+  .radio-item input { margin-top:2px; accent-color:var(--gold); cursor:pointer; }
+  .radio-title { font-size:12px; font-weight:600; color:var(--navy); }
+  .radio-desc { font-size:11px; color:#444; margin-top:1px; }
+
+  .toggle-row {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:10px;
+  }
+  .toggle-switch {
+    position:relative; width:44px; height:24px; cursor:pointer;
+  }
+  .toggle-switch input { display:none; }
+  .toggle-track {
+    position:absolute; inset:0; border-radius:12px;
+    background:var(--gray-200); transition:background 0.2s;
+  }
+  .toggle-thumb {
+    position:absolute; top:3px; left:3px; width:18px; height:18px;
+    border-radius:50%; background:white; transition:transform 0.2s;
+    box-shadow:0 1px 4px rgba(0,0,0,0.2);
+  }
+  .toggle-switch input:checked ~ .toggle-track { background:var(--gold); }
+  .toggle-switch input:checked ~ .toggle-thumb { transform:translateX(20px); }
+  .style-chips { display:flex; gap:8px; flex-wrap:wrap; }
+  .style-chip {
+    padding:6px 12px; border-radius:8px; font-size:11px; font-weight:600;
+    border:1.5px solid var(--gray-200); color:var(--gray-600); cursor:pointer;
+    transition:all 0.2s; background:var(--white);
+  }
+  .style-chip.active { border-color:var(--gold); color:var(--navy); background:rgba(232,185,49,0.1); }
+
+  /* SUBMIT */
+  .submit-area {
+    background:var(--white); border-radius:16px; padding:28px;
+    border:1.5px solid var(--gray-200); text-align:center;
+    margin-top:8px;
+  }
+  .submit-info { display:flex; justify-content:center; gap:32px; margin-bottom:24px; flex-wrap:wrap; }
+  .info-item { text-align:center; }
+  .info-val { font-size:20px; font-weight:700; color:var(--navy); }
+  .info-lbl { font-size:11px; color:var(--gray-400); margin-top:2px; }
+  .submit-btn {
+    width:100%; max-width:400px; padding:18px 32px;
+    background:linear-gradient(135deg,var(--gold),var(--gold-light));
+    color:var(--navy); border:1.5px solid #d4a82a; border-radius:14px;
+    font-size:18px; font-weight:800; cursor:pointer;
+    transition:all 0.3s; letter-spacing:0.5px;
+    box-shadow:0 6px 24px rgba(232,185,49,0.25);
+  }
+  .submit-btn:hover { transform:translateY(-3px); box-shadow:0 12px 32px rgba(232,185,49,0.4); }
+  .submit-btn:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+  .submit-note { font-size:12px; color:#666; margin-top:12px; }
+
+  /* PROGRESS OVERLAY */
+  .upload-progress {
+    display:none; position:fixed; inset:0; background:rgba(26,26,46,0.85);
+    backdrop-filter:blur(8px); z-index:200;
+    align-items:center; justify-content:center;
+  }
+  .upload-progress.show { display:flex; }
+  .progress-card {
+    background:var(--white); border-radius:20px; padding:40px;
+    width:90%; max-width:440px; text-align:center;
+  }
+  .progress-spinner { font-size:56px; animation:spin 2s linear infinite; margin-bottom:16px; display:block; }
+  @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+  .progress-title { font-size:20px; font-weight:700; color:var(--navy); margin-bottom:8px; }
+  .progress-desc { font-size:13px; color:var(--gray-400); margin-bottom:20px; }
+  .upload-bar { height:8px; background:var(--gray-200); border-radius:10px; overflow:hidden; margin-bottom:8px; }
+  .upload-fill { height:100%; background:linear-gradient(90deg,var(--gold),var(--gold-light)); border-radius:10px; transition:width 0.4s; }
+  .upload-pct { font-size:13px; font-weight:700; color:var(--gold); }
+
+  @media(max-width:768px) {
+    .sidebar { transform:translateX(-100%); }
+    .sidebar.open { transform:translateX(0); }
+    .overlay.show { display:block; }
+    .main { margin-left:0; }
+    .hamburger { display:flex; }
+    .options-grid { grid-template-columns:1fr; }
+    .preview-meta { grid-template-columns:repeat(3,1fr); }
+    .content { padding:16px; }
+    .drop-zone { padding:40px 20px; }
+    .drop-icon { font-size:48px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <img src="../assets/logo-rebook-ai.jpg" alt="ReBook AI" style="height:36px; border-radius:6px;">
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">메인</div>
+    <a href="dashboard.html" class="sidebar-item"><span class="sidebar-icon">📊</span> 대시보드</a>
+    <a href="library.html" class="sidebar-item"><span class="sidebar-icon">📖</span> 내 서재</a>
+    <a href="settings.html" class="sidebar-item"><span class="sidebar-icon">⚙️</span> 설정</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">번역</div>
+    <a href="upload.html" class="sidebar-item active"><span class="sidebar-icon">⬆️</span> 책 업로드</a>
+    <a href="progress.html" class="sidebar-item"><span class="sidebar-icon">🔄</span> 번역 진행 상태</a>
+    <a href="result.html" class="sidebar-item"><span class="sidebar-icon">📋</span> 번역 결과</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">콘텐츠 확장</div>
+    <a href="ai-content.html" class="sidebar-item"><span class="sidebar-icon">🤖</span> AI 확장 콘텐츠</a>
+    <a href="summary-studio.html" class="sidebar-item"><span class="sidebar-icon">🎨</span> 요약 스튜디오</a>
+    <a href="gallery.html" class="sidebar-item"><span class="sidebar-icon">🖼️</span> 이미지 갤러리</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">출판</div>
+    <a href="publish-edit.html" class="sidebar-item"><span class="sidebar-icon">📰</span> 출판편집</a>
+    <a href="publish.html" class="sidebar-item"><span class="sidebar-icon">📤</span> 공유/출판</a>
+    <a href="notes.html" class="sidebar-item"><span class="sidebar-icon">📝</span> 지식 노트</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">도움말</div>
+    <a href="manual.html" class="sidebar-item"><span class="sidebar-icon">📚</span> 매뉴얼</a>
+    <a href="architecture.html" class="sidebar-item"><span class="sidebar-icon">🏗️</span> 구조도</a>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="topbar">
+    <button class="hamburger" aria-label="메뉴 열기/닫기" onclick="toggleSidebar()">
+      <span></span><span></span><span></span>
+    </button>
+    <div>
+      <div class="page-title">⬆️ 책 업로드</div>
+      <div class="page-subtitle">외국어 책을 업로드하고 AI 번역을 시작하세요</div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- Step 1: Upload -->
+    <div class="upload-section">
+      <div class="section-title"><span class="section-num">1</span> 파일 선택</div>
+      <div class="drop-zone" id="dropZone"
+           ondragover="handleDragOver(event)"
+           ondragleave="handleDragLeave(event)"
+           ondrop="handleDrop(event)"
+           onclick="document.getElementById('fileInput').click()">
+        <span class="drop-icon">📂</span>
+        <div class="drop-title">파일을 드래그하거나 클릭하여 선택</div>
+        <div class="drop-subtitle">
+          외국어 원서를 업로드하면 AI가 자동으로 분석하여<br>
+          한국어로 번역하고 지식 콘텐츠를 생성합니다
+        </div>
+        <div class="format-chips">
+          <span class="format-chip chip-pdf">PDF</span>
+          <span class="format-chip chip-epub">EPUB</span>
+          <span class="format-chip chip-docx">DOCX</span>
+        </div>
+        <button class="browse-btn">파일 탐색기에서 선택</button>
+        <input type="file" id="fileInput" accept=".pdf,.epub,.docx" onchange="handleFileSelect(event)">
+      </div>
+
+      <div class="file-preview" id="filePreview">
+        <div class="preview-header">
+          <div class="preview-header-left">
+            <span class="file-type-icon" id="fileIcon">📄</span>
+            <div>
+              <div class="file-name" id="fileName">document.pdf</div>
+              <div class="file-size" id="fileSize">0 KB</div>
+            </div>
+          </div>
+          <button class="remove-btn" onclick="removeFile()" title="파일 제거">✕</button>
+        </div>
+        <div class="preview-body">
+          <div class="preview-meta">
+            <div class="meta-item"><div class="meta-val" id="fileType">PDF</div><div class="meta-lbl">파일 형식</div></div>
+            <div class="meta-item"><div class="meta-val" id="fileSizeMB">0 MB</div><div class="meta-lbl">파일 크기</div></div>
+            <div class="meta-item"><div class="meta-val" id="fileStatus">준비됨</div><div class="meta-lbl">상태</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Options -->
+    <div class="upload-section">
+      <div class="section-title"><span class="section-num">2</span> 번역 설정</div>
+      <div class="options-grid">
+
+        <!-- 원본 언어 -->
+        <div class="option-card">
+          <div class="option-label"><span class="option-icon">🌐</span> 원본 언어</div>
+          <select class="opt-select" id="sourceLang" onchange="updateEstimate()">
+            <option value="auto">🔍 자동 감지 (권장)</option>
+            <optgroup label="주요 언어">
+              <option value="en">🇺🇸 영어</option>
+              <option value="ja">🇯🇵 일본어</option>
+              <option value="zh">🇨🇳 중국어 (간체)</option>
+              <option value="zh-tw">🇹🇼 중국어 (번체)</option>
+              <option value="de">🇩🇪 독일어</option>
+              <option value="fr">🇫🇷 프랑스어</option>
+              <option value="es">🇪🇸 스페인어</option>
+            </optgroup>
+            <optgroup label="유럽 언어">
+              <option value="pt">🇵🇹 포르투갈어</option>
+              <option value="it">🇮🇹 이탈리아어</option>
+              <option value="nl">🇳🇱 네덜란드어</option>
+              <option value="pl">🇵🇱 폴란드어</option>
+              <option value="sv">🇸🇪 스웨덴어</option>
+              <option value="da">🇩🇰 덴마크어</option>
+              <option value="fi">🇫🇮 핀란드어</option>
+              <option value="no">🇳🇴 노르웨이어</option>
+              <option value="cs">🇨🇿 체코어</option>
+              <option value="hu">🇭🇺 헝가리어</option>
+              <option value="ro">🇷🇴 루마니아어</option>
+              <option value="el">🇬🇷 그리스어</option>
+              <option value="uk">🇺🇦 우크라이나어</option>
+              <option value="la">🏛️ 라틴어</option>
+            </optgroup>
+            <optgroup label="아시아 언어">
+              <option value="vi">🇻🇳 베트남어</option>
+              <option value="th">🇹🇭 태국어</option>
+              <option value="id">🇮🇩 인도네시아어</option>
+              <option value="ms">🇲🇾 말레이어</option>
+              <option value="tl">🇵🇭 필리핀어</option>
+              <option value="hi">🇮🇳 힌디어</option>
+              <option value="bn">🇧🇩 벵골어</option>
+              <option value="mn">🇲🇳 몽골어</option>
+            </optgroup>
+            <optgroup label="기타 언어">
+              <option value="ru">🇷🇺 러시아어</option>
+              <option value="ar">🇸🇦 아랍어</option>
+              <option value="fa">🇮🇷 페르시아어</option>
+              <option value="tr">🇹🇷 터키어</option>
+              <option value="he">🇮🇱 히브리어</option>
+              <option value="sw">🇰🇪 스와힐리어</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <!-- 번역 스타일 -->
+        <div class="option-card">
+          <div class="option-label"><span class="option-icon">✍️</span> 번역 스타일</div>
+          <div class="radio-group">
+            <label class="radio-item selected" id="style-literal">
+              <input type="radio" name="transStyle" value="literal" checked onchange="selectStyle(this)">
+              <div>
+                <div class="radio-title">직역 (Literal)</div>
+                <div class="radio-desc">원문에 충실한 번역</div>
+              </div>
+            </label>
+            <label class="radio-item" id="style-free">
+              <input type="radio" name="transStyle" value="free" onchange="selectStyle(this)">
+              <div>
+                <div class="radio-title">의역 (Free)</div>
+                <div class="radio-desc">자연스러운 한국어 표현</div>
+              </div>
+            </label>
+            <label class="radio-item" id="style-study">
+              <input type="radio" name="transStyle" value="study" onchange="selectStyle(this)">
+              <div>
+                <div class="radio-title">학습용 (Study)</div>
+                <div class="radio-desc">원문+번역 병기, 어휘 설명</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- 이미지 생성 -->
+        <div class="option-card">
+          <div class="option-label"><span class="option-icon">🖼️</span> AI 이미지 생성</div>
+          <div class="toggle-row">
+            <span style="font-size:13px;color:var(--gray-600)">챕터별 AI 이미지 생성</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="imgToggle" checked onchange="toggleImageOptions()">
+              <div class="toggle-track"></div>
+              <div class="toggle-thumb"></div>
+            </label>
+          </div>
+          <div id="imgOptions">
+            <div style="font-size:12px;color:var(--gray-400);margin-bottom:8px;">이미지 스타일</div>
+            <div class="style-chips">
+              <div class="style-chip active" onclick="selectImgStyle(this)">일러스트</div>
+              <div class="style-chip" onclick="selectImgStyle(this)">사진</div>
+              <div class="style-chip" onclick="selectImgStyle(this)">만화</div>
+              <div class="style-chip" onclick="selectImgStyle(this)">아이콘</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 챕터 요약 -->
+        <div class="option-card">
+          <div class="option-label"><span class="option-icon">📋</span> 추가 콘텐츠 생성</div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="toggle-row">
+              <div><div style="font-size:12px;font-weight:600;">챕터별 요약</div><div style="font-size:11px;color:var(--gray-400)">각 챕터 핵심 내용 3줄 요약</div></div>
+              <label class="toggle-switch">
+                <input type="checkbox" checked>
+                <div class="toggle-track"></div>
+                <div class="toggle-thumb"></div>
+              </label>
+            </div>
+            <div class="toggle-row">
+              <div><div style="font-size:12px;font-weight:600;">핵심 키워드 추출</div><div style="font-size:11px;color:var(--gray-400)">중요 용어 및 개념 정리</div></div>
+              <label class="toggle-switch">
+                <input type="checkbox" checked>
+                <div class="toggle-track"></div>
+                <div class="toggle-thumb"></div>
+              </label>
+            </div>
+            <div class="toggle-row">
+              <div><div style="font-size:12px;font-weight:600;">관련 질문 생성</div><div style="font-size:11px;color:var(--gray-400)">독서 후 토론용 질문 자동 생성</div></div>
+              <label class="toggle-switch">
+                <input type="checkbox">
+                <div class="toggle-track"></div>
+                <div class="toggle-thumb"></div>
+              </label>
+            </div>
+            <div class="toggle-row">
+              <div><div style="font-size:12px;font-weight:600;">전문 용어 사전</div><div style="font-size:11px;color:var(--gray-400)">도메인 전문 용어 번역 사전</div></div>
+              <label class="toggle-switch">
+                <input type="checkbox">
+                <div class="toggle-track"></div>
+                <div class="toggle-thumb"></div>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Submit -->
+    <div class="upload-section">
+      <div class="section-title"><span class="section-num">3</span> 번역 시작</div>
+      <div class="submit-area">
+        <div class="submit-info">
+          <div class="info-item"><div class="info-val" id="estimateTime">~15분</div><div class="info-lbl">예상 소요 시간</div></div>
+          <div class="info-item"><div class="info-val" id="estimateCredit">5 크레딧</div><div class="info-lbl">예상 사용 크레딧</div></div>
+          <div class="info-item"><div class="info-val" id="myCredit">23</div><div class="info-lbl">보유 크레딧</div></div>
+        </div>
+        <button class="submit-btn" id="submitBtn" onclick="startTranslation()">
+          🤖 AI 번역 시작하기
+        </button>
+        <div class="submit-note">
+          번역 중에도 다른 작업을 계속 할 수 있습니다. 완료 시 알림을 보내드립니다.
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- Upload Progress Overlay -->
+<div class="upload-progress" id="uploadProgress">
+  <div class="progress-card">
+    <span class="progress-spinner">🔄</span>
+    <div class="progress-title" id="progressTitle">파일 분석 중...</div>
+    <div class="progress-desc" id="progressDesc">업로드한 파일의 구조를 분석하고 있습니다</div>
+    <div class="upload-bar">
+      <div class="upload-fill" id="uploadFill" style="width:0%"></div>
+    </div>
+    <div class="upload-pct" id="uploadPct">0%</div>
+  </div>
+</div>
+
+<script>
+let uploadedFile = null;
+
+function handleDragOver(e) {
+  e.preventDefault();
+  document.getElementById('dropZone').classList.add('drag-over');
+}
+function handleDragLeave(e) {
+  document.getElementById('dropZone').classList.remove('drag-over');
+}
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropZone').classList.remove('drag-over');
+  const files = e.dataTransfer.files;
+  if(files.length) processFile(files[0]);
+}
+function handleFileSelect(e) {
+  if(e.target.files.length) processFile(e.target.files[0]);
+}
+
+function processFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  const validExts = ['pdf','epub','docx'];
+  if(!validExts.includes(ext)) {
+    alert('지원하지 않는 파일 형식입니다.\nPDF, EPUB, DOCX 파일만 업로드 가능합니다.');
+    return;
+  }
+  uploadedFile = file;
+  const icons = { pdf:'📕', epub:'📗', docx:'📘' };
+  const fmtNames = { pdf:'PDF', epub:'EPUB', docx:'DOCX' };
+
+  document.getElementById('fileIcon').textContent = icons[ext] || '📄';
+  document.getElementById('fileName').textContent = file.name;
+  document.getElementById('fileSize').textContent = formatBytes(file.size);
+  document.getElementById('fileType').textContent = fmtNames[ext] || ext.toUpperCase();
+  document.getElementById('fileSizeMB').textContent = (file.size/1024/1024).toFixed(1)+' MB';
+  document.getElementById('fileStatus').textContent = '🔍 언어 분석 중...';
+
+  document.getElementById('filePreview').style.display = 'block';
+  document.getElementById('dropZone').style.display = 'none';
+
+  // PDF 파일이면 언어 자동 감지
+  if (ext === 'pdf') {
+    detectLanguageFromPDF(file);
+  } else {
+    document.getElementById('fileStatus').textContent = '✅ 준비됨';
+  }
+  updateEstimate();
+}
+
+// PDF에서 언어 자동 감지
+async function detectLanguageFromPDF(file) {
+  const select = document.getElementById('sourceLang');
+  const statusEl = document.getElementById('fileStatus');
+
+  try {
+    // pdf.js 로드
+    await window.pdfParser.loadLibrary();
+
+    // 처음 3페이지만 빠르게 추출
+    const arrayBuffer = await file.arrayBuffer();
+    const pdfDoc = await window.pdfParser.pdfjs.getDocument({ data: arrayBuffer }).promise;
+    const maxPages = Math.min(3, pdfDoc.numPages);
+    let sampleText = '';
+
+    for (let i = 1; i <= maxPages; i++) {
+      const page = await pdfDoc.getPage(i);
+      const textContent = await page.getTextContent();
+      sampleText += textContent.items.map(item => item.str).join(' ') + ' ';
+    }
+
+    // 스캔 이미지 PDF 확인 (텍스트가 거의 없으면)
+    if (sampleText.trim().length < 20) {
+      statusEl.innerHTML = '📸 스캔 이미지 PDF 감지 — AI로 텍스트 추출 중...';
+      var detected = 'unknown';
+
+      // PDF 파일을 Gemini API에 직접 전송 (캔버스 렌더링 불필요)
+      if (window.geminiClient && window.geminiClient.getApiKey()) {
+        try {
+          // PDF 파일 → base64
+          const pdfArrayBuffer = await file.arrayBuffer();
+          const pdfBase64 = btoa(
+            new Uint8Array(pdfArrayBuffer).reduce((data, byte) => data + String.fromCharCode(byte), '')
+          );
+
+          const apiKey = window.geminiClient.getApiKey();
+          statusEl.innerHTML = '🤖 AI가 PDF를 직접 분석 중...';
+
+          const resp = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [
+                  { text: 'OCR TASK: Extract the text from the FIRST PAGE of this PDF EXACTLY as written.\n\nCRITICAL RULES:\n1. Output characters EXACTLY as they appear\n2. If you see Chinese characters (漢字), output them AS Chinese characters (e.g. 春坊要訣 NOT 춘방요결)\n3. DO NOT translate to Korean (한글) or any other language\n4. DO NOT interpret or convert the script\n5. Output ONLY the raw text from page 1, no explanations\n\nExtract now:' },
+                  { inlineData: { mimeType: 'application/pdf', data: pdfBase64 } }
+                ]}],
+                generationConfig: { temperature: 0.1, maxOutputTokens: 2048 }
+              })
+            }
+          );
+
+          if (resp.ok) {
+            const data = await resp.json();
+            const ocrText = (data.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+            console.log('PDF OCR 추출 텍스트 (앞 500자):', ocrText.substring(0, 500));
+
+            if (ocrText.length > 5) {
+              detected = window.pdfParser.detectLanguage(ocrText);
+              sampleText = '__ocr_detected__';
+              console.log('OCR 텍스트 기반 언어 감지:', detected);
+            }
+          } else {
+            const errData = await resp.json().catch(() => ({}));
+            console.warn('PDF OCR API 오류:', resp.status, errData?.error?.message);
+          }
+        } catch (e) {
+          console.warn('PDF OCR 실패:', e);
+        }
+      }
+    } else {
+      // 텍스트 기반 언어 감지
+      var detected = window.pdfParser.detectLanguage(sampleText);
+
+      // 폴백: Gemini 텍스트 분석
+      if (detected === 'unknown' && sampleText.trim().length > 10 && window.geminiClient && window.geminiClient.getApiKey()) {
+        try {
+          statusEl.innerHTML = '🤖 AI로 언어 분석 중...';
+          const snippet = sampleText.substring(0, 500);
+          const aiResult = await window.geminiClient.callAPI(
+            `다음 텍스트의 언어를 감지하세요. 반드시 아래 목록 중 하나만 영어 소문자로 답하세요:\nenglish, japanese, chinese, korean, german, french, spanish, portuguese, italian, dutch, russian, arabic, turkish, vietnamese, thai, hindi, indonesian, greek, latin, unknown\n\n텍스트:\n${snippet}\n\n답(한 단어만):`,
+            { temperature: 0, maxTokens: 10 }
+          );
+          const aiLang = aiResult.trim().toLowerCase().replace(/[^a-z]/g, '');
+          const validLangs = ['english','japanese','chinese','korean','german','french','spanish','portuguese','italian','dutch','russian','arabic','turkish','vietnamese','thai','hindi','indonesian','greek','latin'];
+          if (validLangs.includes(aiLang)) {
+            detected = aiLang;
+          }
+        } catch (e) {
+          console.warn('AI 언어 감지 폴백 실패:', e);
+        }
+      }
+    }
+
+    // 스캔 PDF 표시
+    const isScanned = sampleText === '__ocr_detected__' || sampleText.trim().length < 20;
+
+    // 감지 결과 → select 옵션 매핑
+    const langMap = {
+      english: 'en', japanese: 'ja', chinese: 'zh', korean: 'ko',
+      german: 'de', french: 'fr', spanish: 'es', portuguese: 'pt',
+      italian: 'it', dutch: 'nl', russian: 'ru', arabic: 'ar',
+      turkish: 'tr', vietnamese: 'vi', thai: 'th', hindi: 'hi',
+      indonesian: 'id', greek: 'el', latin: 'la'
+    };
+    const langNames = {
+      english: '영어', japanese: '일본어', chinese: '중국어', korean: '한국어',
+      german: '독일어', french: '프랑스어', spanish: '스페인어', portuguese: '포르투갈어',
+      italian: '이탈리아어', dutch: '네덜란드어', russian: '러시아어', arabic: '아랍어',
+      turkish: '터키어', vietnamese: '베트남어', thai: '태국어', hindi: '힌디어',
+      indonesian: '인도네시아어', greek: '그리스어', latin: '라틴어', unknown: '알 수 없음'
+    };
+
+    const selectValue = langMap[detected] || 'auto';
+    const langName = langNames[detected] || detected;
+
+    // 드롭다운 자동 선택
+    const scanBadge = isScanned ? ' <span style="background:#f39c12;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;">📸 스캔 PDF — AI OCR 사용</span>' : '';
+
+    if (selectValue !== 'auto') {
+      const option = select.querySelector(`option[value="${selectValue}"]`);
+      if (option) {
+        select.value = selectValue;
+        statusEl.innerHTML = `✅ 준비됨 · 감지된 언어: <strong style="color:#e8b931;">${langName}</strong>${scanBadge}`;
+      } else {
+        select.value = 'auto';
+        statusEl.innerHTML = `✅ 준비됨 · 감지된 언어: <strong style="color:#e8b931;">${langName}</strong> (자동 감지 모드)${scanBadge}`;
+      }
+    } else {
+      select.value = 'auto';
+      if (isScanned) {
+        statusEl.innerHTML = `✅ 준비됨 · ${scanBadge} <span style="color:#f39c12;">언어를 수동 선택해주세요</span>`;
+      } else {
+        statusEl.innerHTML = `✅ 준비됨 · <span style="color:#f39c12;">언어 자동 감지 실패 — 수동 선택해주세요</span>`;
+      }
+    }
+
+    // 총 페이지 수 표시
+    document.getElementById('fileSizeMB').textContent =
+      (file.size/1024/1024).toFixed(1) + ' MB · ' + pdfDoc.numPages + '페이지';
+
+    updateEstimate();
+
+  } catch (err) {
+    console.warn('언어 감지 실패:', err);
+    statusEl.textContent = '✅ 준비됨 (언어 감지 실패 — 수동 선택 가능)';
+    select.value = 'auto';
+  }
+}
+
+function formatBytes(b) {
+  if(b < 1024) return b+' B';
+  if(b < 1024*1024) return (b/1024).toFixed(1)+' KB';
+  return (b/1024/1024).toFixed(1)+' MB';
+}
+
+function removeFile() {
+  uploadedFile = null;
+  document.getElementById('filePreview').style.display = 'none';
+  document.getElementById('dropZone').style.display = 'block';
+  document.getElementById('fileInput').value = '';
+}
+
+function updateEstimate() {
+  // Placeholder estimate logic
+  const times = { auto:'~15분', en:'~12분', ja:'~14분', zh:'~16분', de:'~13분', fr:'~13분', es:'~12분' };
+  const lang = document.getElementById('sourceLang').value;
+  document.getElementById('estimateTime').textContent = times[lang] || '~15분';
+}
+
+function toggleImageOptions() {
+  const checked = document.getElementById('imgToggle').checked;
+  document.getElementById('imgOptions').style.opacity = checked ? '1' : '0.4';
+  document.getElementById('imgOptions').style.pointerEvents = checked ? 'auto' : 'none';
+}
+
+function selectStyle(radio) {
+  document.querySelectorAll('.radio-item').forEach(r => r.classList.remove('selected'));
+  radio.closest('.radio-item').classList.add('selected');
+}
+
+function selectImgStyle(chip) {
+  document.querySelectorAll('.style-chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+}
+
+async function startTranslation() {
+  if(!uploadedFile) {
+    alert('먼저 파일을 선택해주세요.');
+    return;
+  }
+
+  // API 키 확인
+  const apiKey = localStorage.getItem('gemini_api_key');
+  if (!apiKey) {
+    alert('⚠️ Gemini API 키가 설정되지 않았습니다.\n설정 페이지에서 API 키를 먼저 입력해주세요.');
+    window.location.href = 'settings.html';
+    return;
+  }
+
+  const overlay = document.getElementById('uploadProgress');
+  overlay.classList.add('show');
+
+  try {
+    // Step 1: PDF 파싱
+    updateProgress(10, '📄 PDF 라이브러리 로딩 중...', 'pdf.js를 불러오고 있습니다');
+    await window.pdfParser.loadLibrary();
+
+    updateProgress(25, '📖 텍스트 추출 중...', '페이지별 텍스트를 추출하고 있습니다');
+    const bookStructure = await window.pdfParser.parseFile(uploadedFile, (type, msg, pct) => {
+      if (type === 'ocr_start') {
+        updateProgress(30, '📸 스캔 PDF 감지', msg);
+      } else if (type === 'ocr_progress') {
+        const progress = 30 + Math.round((pct || 0) * 0.4); // 30~70% 구간
+        updateProgress(progress, '📸 AI OCR 진행 중', msg);
+      }
+    });
+
+    // Step 2: 설정값 수집
+    const sourceLang = document.getElementById('sourceLang').value;
+    const styleRadio = document.querySelector('input[name="transStyle"]:checked');
+    const style = styleRadio ? styleRadio.value : 'natural';
+    const generateImages = document.getElementById('imgToggle').checked;
+    const generateSummary = document.getElementById('summaryToggle') ? document.getElementById('summaryToggle').checked : true;
+
+    // Step 3: localStorage에 저장
+    const projectId = 'project_' + Date.now();
+    const projectData = {
+      id: projectId,
+      fileName: uploadedFile.name,
+      fileSize: uploadedFile.size,
+      bookStructure: bookStructure,
+      settings: {
+        sourceLang: sourceLang === 'auto' ? bookStructure.language : sourceLang,
+        style: style,
+        generateImages: generateImages,
+        generateSummary: generateSummary
+      },
+      status: 'parsing_complete',
+      createdAt: new Date().toISOString(),
+      translatedBook: null
+    };
+
+    localStorage.setItem('current_project', JSON.stringify(projectData));
+    localStorage.setItem('current_project_id', projectId);
+
+    updateProgress(50, '📚 구조 분석 완료', `${bookStructure.chapters.length}개 챕터, ${bookStructure.totalPages}페이지 감지`);
+    await sleep(800);
+
+    updateProgress(70, '🌐 언어 감지 완료', `감지된 언어: ${getLangName(bookStructure.language)}`);
+    await sleep(600);
+
+    updateProgress(90, '✅ 준비 완료', '번역 진행 페이지로 이동합니다');
+    await sleep(500);
+
+    updateProgress(100, '🚀 이동 중...', '');
+    await sleep(300);
+
+    window.location.href = 'progress.html';
+
+  } catch(error) {
+    console.error('업로드 처리 오류:', error);
+    overlay.classList.remove('show');
+    alert('파일 처리 중 오류가 발생했습니다:\n' + error.message);
+  }
+}
+
+function updateProgress(pct, title, desc) {
+  document.getElementById('uploadFill').style.width = pct + '%';
+  document.getElementById('uploadPct').textContent = pct + '%';
+  document.getElementById('progressTitle').textContent = title;
+  document.getElementById('progressDesc').textContent = desc;
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function getLangName(code) {
+  const names = { english:'영어', japanese:'일본어', chinese:'중국어', korean:'한국어', german:'독일어', french:'프랑스어', spanish:'스페인어', portuguese:'포르투갈어', italian:'이탈리아어', dutch:'네덜란드어', russian:'러시아어', arabic:'아랍어', turkish:'터키어', vietnamese:'베트남어', thai:'태국어', hindi:'힌디어', indonesian:'인도네시아어', latin:'라틴어', greek:'그리스어', unknown:'자동 감지 실패' };
+  return names[code] || code;
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('show');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+</script>
+<script src="../js/pdf-parser.js"></script>
+<script src="../js/gemini-client.js"></script>
+<script src="../js/translation-engine.js"></script>
+<script src="../js/chatbot-widget.js"></script>
+</body>
+</html>

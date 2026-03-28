@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 확장 콘텐츠 - ReBook AI</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #1a1a2e;
+    --navy-light: #16213e;
+    --navy-mid: #0f3460;
+    --gold: #e8b931;
+    --gold-light: #f5d06a;
+    --white: #ffffff;
+    --gray-100: #f8f9fa;
+    --gray-200: #e9ecef;
+    --gray-400: #adb5bd;
+    --gray-600: #6c757d;
+    --text-main: #e8e8f0;
+    --text-sub: #a0a0b8;
+    --sidebar-w: 240px;
+    --radius: 12px;
+  }
+
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: var(--gray-100);
+    color: #333;
+    display: flex;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== SIDEBAR ===== */
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--navy-light);
+    border-right: 1px solid rgba(232,185,49,0.15);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 100;
+    overflow-y: auto;
+    transition: transform 0.3s ease;
+  }
+  .sidebar-logo {
+    padding: 16px; border-bottom: 1px solid rgba(232,185,49,0.2);
+    display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+  }
+  .sidebar-logo .logo-icon { font-size: 22px; }
+  .sidebar-logo .logo-text { color: var(--gold); font-weight: 700; font-size: 13px; line-height: 1.3; }
+  .sidebar-section { margin-bottom: 6px; }
+  .sidebar-label {
+    font-size: 0.7rem; font-weight: 700; color: rgba(255,255,255,0.55);
+    letter-spacing: 1.5px; text-transform: uppercase;
+    padding: 0 20px 8px; margin-top: 12px;
+  }
+  .sidebar-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 20px; color: rgba(255,255,255,0.9);
+    text-decoration: none; font-size: 0.9rem;
+    transition: all 0.2s; border-left: 3px solid transparent;
+  }
+  .sidebar-item:hover { color: var(--white); background: rgba(255,255,255,0.06); }
+  .sidebar-item.active { color: var(--gold); background: rgba(232,185,49,0.1); border-left-color: var(--gold); }
+  .sidebar-icon { font-size: 1rem; width: 20px; text-align: center; }
+
+  /* ===== MAIN ===== */
+  .main {
+    margin-left: var(--sidebar-w);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  /* ===== TOP BAR ===== */
+  .topbar {
+    background: var(--white);
+    border-bottom: 1px solid var(--gray-200);
+    padding: 16px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 16px; }
+  .hamburger {
+    display: none;
+    background: none;
+    border: none;
+    cursor: pointer;
+    flex-direction: column;
+    gap: 5px;
+    padding: 4px;
+  }
+  .hamburger span {
+    display: block;
+    width: 22px;
+    height: 2px;
+    background: var(--navy);
+    border-radius: 2px;
+    transition: all 0.3s;
+  }
+  .page-title { font-size: 20px; font-weight: 700; color: var(--navy); }
+  .page-title span { color: var(--gold); }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+  .badge-book {
+    background: rgba(232,185,49,0.15);
+    color: var(--gold);
+    border: 1px solid rgba(232,185,49,0.3);
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  /* ===== CONTENT ===== */
+  .content { flex: 1; padding: 28px; display: flex; flex-direction: column; gap: 24px; }
+
+  /* Chapter Selector */
+  .chapter-selector-wrap {
+    background: var(--white);
+    border: 1.5px solid rgba(232,185,49,0.2);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .chapter-selector-wrap label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--navy);
+    white-space: nowrap;
+  }
+  .chapter-select {
+    flex: 1;
+    min-width: 200px;
+    background: var(--white);
+    border: 1.5px solid var(--gray-200);
+    color: var(--navy);
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: system-ui;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23e8b931' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 36px;
+  }
+  .chapter-select:focus { outline: none; border-color: var(--gold); }
+  .btn-refresh {
+    background: var(--gold);
+    color: var(--navy);
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn-refresh:hover { background: var(--gold-light); transform: translateY(-1px); }
+
+  /* Chapter Info Bar */
+  .chapter-info {
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    border: 1.5px solid rgba(232,185,49,0.3);
+    border-radius: var(--radius);
+    padding: 18px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .chapter-num {
+    background: var(--gold);
+    color: var(--navy);
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  .chapter-info-text h2 { font-size: 17px; font-weight: 700; color: var(--white); }
+  .chapter-info-text p { font-size: 12.5px; color: rgba(255,255,255,0.8); margin-top: 3px; }
+
+  /* Content Grid */
+  .content-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 20px;
+  }
+  .content-full { grid-column: 1 / -1; }
+
+  .content-card {
+    background: var(--white);
+    border: 1.5px solid rgba(232,185,49,0.15);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: border-color 0.2s;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  }
+  .content-card:hover { border-color: rgba(232,185,49,0.4); box-shadow: 0 4px 15px rgba(232,185,49,0.1); }
+  .card-header {
+    background: rgba(232,185,49,0.08);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid rgba(232,185,49,0.12);
+  }
+  .card-icon { font-size: 18px; }
+  .card-title { font-size: 14px; font-weight: 700; color: var(--gold); }
+  .card-body { padding: 18px 20px; }
+
+  /* Summary */
+  .summary-text {
+    font-size: 14px;
+    line-height: 1.8;
+    color: #333;
+  }
+  .summary-text p { margin-bottom: 10px; }
+  .summary-text p:last-child { margin-bottom: 0; }
+
+  /* Concept Cards */
+  .concept-list { display: flex; flex-direction: column; gap: 12px; }
+  .concept-item {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .concept-term {
+    font-size: 13px;
+    font-weight: 700;
+    color: #b8941f;
+    margin-bottom: 5px;
+  }
+  .concept-desc {
+    font-size: 13px;
+    line-height: 1.7;
+    color: #555;
+  }
+
+  /* Apply Examples */
+  .apply-list { display: flex; flex-direction: column; gap: 12px; }
+  .apply-item {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .apply-num {
+    background: var(--gold);
+    color: var(--navy);
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 800;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .apply-text { font-size: 13.5px; line-height: 1.7; color: #333; }
+
+  /* Questions */
+  .question-list { display: flex; flex-direction: column; gap: 14px; }
+  .question-item {
+    background: rgba(232,185,49,0.05);
+    border: 1px solid rgba(232,185,49,0.15);
+    border-radius: 8px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .question-item:hover { background: rgba(232,185,49,0.1); border-color: rgba(232,185,49,0.3); }
+  .question-q {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #333;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .q-badge {
+    background: var(--gold);
+    color: var(--navy);
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 4px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .question-a {
+    font-size: 13px;
+    color: #555;
+    line-height: 1.7;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #e9ecef;
+    display: none;
+  }
+  .question-item.open .question-a { display: block; }
+
+  /* Related Concepts */
+  .related-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .related-tag {
+    background: #f0f0f5;
+    border: 1.5px solid rgba(232,185,49,0.2);
+    color: #1a1a2e;
+    padding: 7px 14px;
+    border-radius: 20px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .related-tag:hover { background: rgba(232,185,49,0.15); }
+  .related-tag .tag-arrow { font-size: 11px; opacity: 0.7; }
+
+  /* AI Chat */
+  .ai-chat-wrap {
+    background: var(--white);
+    border: 1.5px solid rgba(232,185,49,0.2);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .ai-chat-header {
+    background: linear-gradient(135deg, #0f3460, #1a1a2e);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid rgba(232,185,49,0.15);
+  }
+  .ai-avatar {
+    width: 36px;
+    height: 36px;
+    background: var(--gold);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .ai-chat-title { font-size: 14px; font-weight: 700; color: var(--white); }
+  .ai-chat-sub { font-size: 11.5px; color: #555; margin-top: 2px; }
+  .ai-online {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    color: #4caf50;
+  }
+  .ai-online::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    background: #4caf50;
+    border-radius: 50%;
+    display: block;
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .ai-messages {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 120px;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+  .msg {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    max-width: 85%;
+  }
+  .msg.user { flex-direction: row-reverse; margin-left: auto; }
+  .msg-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+  .msg.ai .msg-avatar { background: var(--gold); }
+  .msg.user .msg-avatar { background: var(--navy-mid); border: 1px solid rgba(232,185,49,0.3); }
+  .msg-bubble {
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  .msg.ai .msg-bubble {
+    background: rgba(15,52,96,0.6);
+    border: 1px solid rgba(232,185,49,0.12);
+    color: #333;
+    border-radius: 2px 10px 10px 10px;
+  }
+  .msg.user .msg-bubble {
+    background: rgba(232,185,49,0.15);
+    border: 1px solid rgba(232,185,49,0.25);
+    color: var(--white);
+    border-radius: 10px 2px 10px 10px;
+  }
+
+  .ai-chat-input {
+    padding: 16px 20px;
+    border-top: 1px solid rgba(232,185,49,0.12);
+    display: flex;
+    gap: 10px;
+  }
+  .ai-input-field {
+    flex: 1;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(232,185,49,0.25);
+    color: var(--white);
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-family: system-ui;
+    resize: none;
+    line-height: 1.5;
+    transition: border-color 0.2s;
+  }
+  .ai-input-field:focus { outline: none; border-color: var(--gold); }
+  .ai-input-field::placeholder { color: #555; }
+  .btn-send {
+    background: var(--gold);
+    color: var(--navy);
+    border: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 18px;
+    transition: all 0.2s;
+    flex-shrink: 0;
+    align-self: flex-end;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .btn-send:hover { background: var(--gold-light); transform: scale(1.05); }
+
+  /* Overlay */
+  .sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 90;
+  }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 768px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-overlay.show { display: block; }
+    .main { margin-left: 0; }
+    .hamburger { display: flex; }
+    .content-grid { grid-template-columns: 1fr; }
+    .content { padding: 16px; }
+    .topbar { padding: 14px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Sidebar Overlay -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <img src="../assets/logo-rebook-ai.jpg" alt="ReBook AI" style="height:36px; border-radius:6px;">
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">메인</div>
+    <a href="dashboard.html" class="sidebar-item"><span class="sidebar-icon">📊</span>대시보드</a>
+    <a href="library.html" class="sidebar-item"><span class="sidebar-icon">📖</span>내 서재</a>
+    <a href="settings.html" class="sidebar-item"><span class="sidebar-icon">⚙️</span>설정</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">번역</div>
+    <a href="upload.html" class="sidebar-item"><span class="sidebar-icon">⬆️</span>책 업로드</a>
+    <a href="progress.html" class="sidebar-item"><span class="sidebar-icon">🔄</span>번역 진행 상태</a>
+    <a href="result.html" class="sidebar-item"><span class="sidebar-icon">📋</span>번역 결과</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">콘텐츠 확장</div>
+    <a href="ai-content.html" class="sidebar-item active"><span class="sidebar-icon">🤖</span>AI 확장 콘텐츠</a>
+    <a href="summary-studio.html" class="sidebar-item"><span class="sidebar-icon">🎨</span>요약 스튜디오</a>
+    <a href="gallery.html" class="sidebar-item"><span class="sidebar-icon">🖼️</span>이미지 갤러리</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">출판</div>
+    <a href="publish-edit.html" class="sidebar-item"><span class="sidebar-icon">📰</span>출판편집</a>
+    <a href="publish.html" class="sidebar-item"><span class="sidebar-icon">📤</span>공유/출판</a>
+    <a href="notes.html" class="sidebar-item"><span class="sidebar-icon">📝</span>지식 노트</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">도움말</div>
+    <a href="manual.html" class="sidebar-item"><span class="sidebar-icon">📚</span>매뉴얼</a>
+    <a href="architecture.html" class="sidebar-item"><span class="sidebar-icon">🏗️</span>구조도</a>
+  </div>
+</aside>
+
+<!-- Main -->
+<div class="main">
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="hamburger" id="hamburger" aria-label="메뉴 열기/닫기">
+        <span></span><span></span><span></span>
+      </button>
+      <h1 class="page-title">🤖 AI <span>확장 콘텐츠</span></h1>
+    </div>
+    <div class="topbar-right">
+      <span class="badge-book">📖 로딩 중...</span>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+
+    <!-- Chapter Selector -->
+    <div class="chapter-selector-wrap">
+      <label>📚 챕터 선택</label>
+      <select class="chapter-select" id="chapterSelect"></select>
+      <button class="btn-refresh" id="btnGenerate" onclick="generateAIContent()">
+        ✨ AI 콘텐츠 생성
+      </button>
+    </div>
+
+    <!-- Chapter Info -->
+    <div class="chapter-info" id="chapterInfo">
+      <div class="chapter-num" id="chapterNum">1</div>
+      <div class="chapter-info-text">
+        <h2 id="chapterTitle">챕터를 선택하세요</h2>
+        <p id="chapterDesc">번역된 책의 챕터를 선택한 후 AI 콘텐츠를 생성하세요</p>
+      </div>
+    </div>
+
+    <!-- AI Content Grid -->
+    <div class="content-grid" id="contentGrid">
+
+      <!-- 데이터 없을 때 안내 -->
+      <div class="content-card content-full" id="emptyState">
+        <div class="card-body" style="text-align:center; padding:60px 20px;">
+          <div style="font-size:48px; margin-bottom:16px;">📚</div>
+          <h3 style="margin-bottom:8px;">AI 확장 콘텐츠를 생성해보세요</h3>
+          <p style="color:var(--text-sub); font-size:14px; margin-bottom:20px;">
+            번역된 책의 챕터를 선택하고 "✨ AI 콘텐츠 생성" 버튼을 클릭하세요.<br>
+            AI가 요약, 개념 설명, 학습 질문, 관련 주제를 자동으로 만들어드립니다.
+          </p>
+          <a href="upload.html" style="color:var(--gold); text-decoration:underline; font-size:13px;">아직 번역한 책이 없나요? → 책 업로드하기</a>
+        </div>
+      </div>
+
+      <!-- 로딩 상태 (숨김) -->
+      <div class="content-card content-full" id="loadingState" style="display:none;">
+        <div class="card-body" style="text-align:center; padding:40px 20px;">
+          <div style="width:40px;height:40px;border:3px solid rgba(232,185,49,0.2);border-top-color:#e8b931;border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 16px;"></div>
+          <p style="color:var(--gold); font-weight:600;" id="loadingMsg">AI 콘텐츠 생성 중...</p>
+          <p style="color:var(--text-sub); font-size:12px; margin-top:8px;" id="loadingDetail">Gemini API로 요약, 개념, 질문을 동시에 생성하고 있습니다</p>
+        </div>
+      </div>
+
+      <!-- 생성된 콘텐츠 영역 (숨김) -->
+      <div id="generatedContent" style="display:none;">
+        <!-- Summary -->
+        <div class="content-card content-full">
+          <div class="card-header">
+            <span class="card-icon">📌</span>
+            <span class="card-title">핵심 요약</span>
+          </div>
+          <div class="card-body">
+            <div class="summary-text" id="summaryContent"></div>
+          </div>
+        </div>
+
+        <!-- Concepts -->
+        <div class="content-card">
+          <div class="card-header">
+            <span class="card-icon">💡</span>
+            <span class="card-title">주요 개념 설명</span>
+          </div>
+          <div class="card-body">
+            <div class="concept-list" id="conceptContent"></div>
+          </div>
+        </div>
+
+        <!-- Apply -->
+        <div class="content-card">
+          <div class="card-header">
+            <span class="card-icon">🎯</span>
+            <span class="card-title">실제 적용 예시</span>
+          </div>
+          <div class="card-body">
+            <div class="apply-list" id="applyContent"></div>
+          </div>
+        </div>
+
+        <!-- Questions -->
+        <div class="content-card">
+          <div class="card-header">
+            <span class="card-icon">❓</span>
+            <span class="card-title">학습 질문 (AI 튜터)</span>
+          </div>
+          <div class="card-body">
+            <div class="question-list" id="questionContent"></div>
+          </div>
+        </div>
+
+        <!-- Related -->
+        <div class="content-card content-full">
+          <div class="card-header">
+            <span class="card-icon">🔗</span>
+            <span class="card-title">관련 개념 연결</span>
+          </div>
+          <div class="card-body">
+            <div class="related-grid" id="relatedContent"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- AI Chat -->
+    <div class="ai-chat-wrap">
+      <div class="ai-chat-header">
+        <div class="ai-avatar">🤖</div>
+        <div>
+          <div class="ai-chat-title">AI 튜터에게 질문하기</div>
+          <div class="ai-chat-sub">이 챕터에 대해 무엇이든 물어보세요</div>
+        </div>
+        <div class="ai-online">온라인</div>
+      </div>
+      <div class="ai-messages" id="aiMessages">
+        <div class="msg ai">
+          <div class="msg-avatar">🤖</div>
+          <div class="msg-bubble">안녕하세요! AI 튜터입니다.<br>챕터를 선택하고 AI 콘텐츠를 생성하면, 해당 챕터에 대해 무엇이든 질문할 수 있습니다. 📚</div>
+        </div>
+      </div>
+      <div class="ai-chat-input">
+        <textarea class="ai-input-field" id="aiInputField" rows="2" placeholder="이 챕터에 대해 궁금한 점을 입력하세요..."></textarea>
+        <button class="btn-send" id="btnSend" title="전송">➤</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // ===== 사이드바 토글 =====
+  const hamburger = document.getElementById('hamburger');
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('sidebarOverlay');
+
+  hamburger.addEventListener('click', () => {
+    sidebar.classList.toggle('open');
+    overlay.classList.toggle('show');
+  });
+  overlay.addEventListener('click', () => {
+    sidebar.classList.remove('open');
+    overlay.classList.remove('show');
+  });
+
+  // ===== 데이터 로드 =====
+  let projectData = null;
+  let translatedBook = null;
+  let currentChapterIdx = 0;
+  let expandedData = {}; // 캐시: { chapterIdx: expanderResult }
+
+  function init() {
+    const raw = localStorage.getItem('current_project');
+    if (raw) {
+      projectData = JSON.parse(raw);
+      translatedBook = projectData.translatedBook;
+    }
+
+    if (!translatedBook || !translatedBook.chapters || translatedBook.chapters.length === 0) {
+      // 번역 데이터 없음
+      document.getElementById('emptyState').style.display = '';
+      document.querySelector('.badge-book').textContent = '📖 번역된 책 없음';
+      return;
+    }
+
+    // 챕터 셀렉터 채우기
+    const select = document.getElementById('chapterSelect');
+    select.innerHTML = translatedBook.chapters.map((ch, i) =>
+      `<option value="${i}">${i+1}장 — ${ch.title || ch.originalTitle || '챕터 ' + (i+1)}</option>`
+    ).join('');
+
+    // 책 제목 표시
+    document.querySelector('.badge-book').textContent = '📖 ' + (translatedBook.title || projectData.fileName || '번역된 책');
+
+    // 챕터 정보 표시
+    updateChapterInfo(0);
+
+    select.addEventListener('change', () => {
+      currentChapterIdx = parseInt(select.value);
+      updateChapterInfo(currentChapterIdx);
+
+      // 이미 생성된 캐시가 있으면 바로 표시
+      if (expandedData[currentChapterIdx]) {
+        renderExpandedContent(expandedData[currentChapterIdx]);
+      } else {
+        document.getElementById('emptyState').style.display = '';
+        document.getElementById('generatedContent').style.display = 'none';
+      }
+    });
+  }
+
+  function updateChapterInfo(idx) {
+    const ch = translatedBook.chapters[idx];
+    document.getElementById('chapterNum').textContent = idx + 1;
+    document.getElementById('chapterTitle').textContent = ch.title || `챕터 ${idx + 1}`;
+
+    const textLen = ch.sections
+      ? ch.sections.reduce((sum, s) => sum + (s.translatedContent || '').length, 0)
+      : 0;
+    const readMin = Math.max(1, Math.ceil(textLen / 500));
+    document.getElementById('chapterDesc').textContent =
+      `${translatedBook.title || '번역 책'} · ${ch.sections ? ch.sections.length : 0}개 섹션 · ${textLen.toLocaleString()}자 · 예상 읽기 시간 ${readMin}분`;
+  }
+
+  // ===== AI 콘텐츠 생성 =====
+  async function generateAIContent() {
+    if (!translatedBook) {
+      showToast('⚠️ 먼저 책을 번역해주세요!');
+      return;
+    }
+
+    const ch = translatedBook.chapters[currentChapterIdx];
+    if (!ch) {
+      showToast('⚠️ 챕터를 찾을 수 없습니다.');
+      return;
+    }
+
+    // API 키 확인
+    const apiKey = localStorage.getItem('gemini_api_key');
+    if (!apiKey) {
+      showToast('⚠️ Gemini API 키를 먼저 설정해주세요!');
+      return;
+    }
+
+    // 로딩 표시
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('generatedContent').style.display = 'none';
+    document.getElementById('loadingState').style.display = '';
+    document.getElementById('btnGenerate').disabled = true;
+    document.getElementById('btnGenerate').textContent = '⏳ 생성 중...';
+
+    try {
+      document.getElementById('loadingMsg').textContent = 'AI 콘텐츠 생성 중...';
+      document.getElementById('loadingDetail').textContent = '요약, 개념, 질문, 관련 주제를 동시에 생성하고 있습니다 (약 20~40초)';
+
+      const result = await window.contentExpander.expandChapter(ch);
+
+      expandedData[currentChapterIdx] = result;
+
+      // 프로젝트에도 저장 (다른 페이지에서 활용 가능)
+      if (!projectData.expandedContent) projectData.expandedContent = {};
+      projectData.expandedContent[currentChapterIdx] = result;
+      localStorage.setItem('current_project', JSON.stringify(projectData));
+
+      renderExpandedContent(result);
+      showToast('✨ AI 확장 콘텐츠가 생성되었습니다!');
+
+    } catch (err) {
+      console.error('AI 콘텐츠 생성 오류:', err);
+      document.getElementById('loadingState').style.display = 'none';
+      document.getElementById('emptyState').style.display = '';
+      showToast('❌ 생성 실패: ' + err.message);
+    } finally {
+      document.getElementById('btnGenerate').disabled = false;
+      document.getElementById('btnGenerate').textContent = '✨ AI 콘텐츠 생성';
+    }
+  }
+
+  // ===== 렌더링 =====
+  function renderExpandedContent(data) {
+    document.getElementById('loadingState').style.display = 'none';
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('generatedContent').style.display = '';
+
+    // 요약
+    document.getElementById('summaryContent').innerHTML =
+      `<p>${(data.summary || '요약을 생성하지 못했습니다.').replace(/\n/g, '</p><p>')}</p>`;
+
+    // 개념
+    const concepts = data.keyConcepts || [];
+    document.getElementById('conceptContent').innerHTML = concepts.length > 0
+      ? concepts.map(c => `
+          <div class="concept-item">
+            <div class="concept-term">${c.concept || ''}</div>
+            <div class="concept-desc">${c.explanation || ''}</div>
+            ${c.example ? `<div style="font-size:12px; color:var(--gold); margin-top:6px;">💡 ${c.example}</div>` : ''}
+          </div>
+        `).join('')
+      : '<p style="color:var(--text-sub);">개념을 추출하지 못했습니다.</p>';
+
+    // 적용 예시
+    const examples = data.examples || '';
+    document.getElementById('applyContent').innerHTML = examples
+      ? `<div style="line-height:1.8; font-size:14px; white-space:pre-wrap;">${examples.replace(/\n/g, '<br>')}</div>`
+      : '<p style="color:var(--text-sub);">적용 예시를 생성하지 못했습니다.</p>';
+
+    // 학습 질문
+    const questions = data.quizQuestions || [];
+    document.getElementById('questionContent').innerHTML = questions.length > 0
+      ? questions.map((q, i) => `
+          <div class="question-item" onclick="toggleQuestion(this)">
+            <div class="question-q">
+              <span class="q-badge">Q${i+1}</span>
+              ${q.question || ''}
+            </div>
+            <div class="question-a">
+              ${q.options ? q.options.map((opt, oi) => `
+                <div style="margin:4px 0; padding:6px 12px; border-radius:6px; font-size:13px;
+                  ${oi === q.answer ? 'background:rgba(46,204,113,0.15); color:#2ecc71; font-weight:600;' : 'background:rgba(255,255,255,0.05);'}">
+                  ${String.fromCharCode(65+oi)}. ${opt}
+                  ${oi === q.answer ? ' ✅' : ''}
+                </div>
+              `).join('') : ''}
+              ${q.explanation ? `<div style="margin-top:8px; padding:8px 12px; border-left:3px solid var(--gold); font-size:12px; color:var(--text-sub);">💡 ${q.explanation}</div>` : ''}
+            </div>
+          </div>
+        `).join('')
+      : '<p style="color:var(--text-sub);">질문을 생성하지 못했습니다.</p>';
+
+    // 관련 주제
+    const related = data.relatedTopics || [];
+    document.getElementById('relatedContent').innerHTML = related.length > 0
+      ? related.map(r => `
+          <span class="related-tag" title="${r.reason || ''}">
+            📎 ${r.topic || ''}
+            ${r.keywords ? `<span class="tag-arrow">${r.keywords.slice(0,2).join(', ')}</span>` : ''}
+          </span>
+        `).join('')
+      : '<p style="color:var(--text-sub);">관련 주제를 추천하지 못했습니다.</p>';
+
+    // AI 튜터 채팅 리셋
+    const ch = translatedBook.chapters[currentChapterIdx];
+    document.getElementById('aiMessages').innerHTML = `
+      <div class="msg ai">
+        <div class="msg-avatar">🤖</div>
+        <div class="msg-bubble">안녕하세요! <strong>${ch.title || '이 챕터'}</strong>에 대한 AI 튜터입니다.<br>핵심 개념, 이해가 어려운 부분, 또는 실제 적용 방법에 대해 무엇이든 질문해주세요. 📚</div>
+      </div>`;
+  }
+
+  // ===== Question 토글 =====
+  function toggleQuestion(el) {
+    el.classList.toggle('open');
+  }
+
+  // ===== AI 튜터 채팅 (실제 Gemini 연동) =====
+  const aiInput = document.getElementById('aiInputField');
+  const btnSend = document.getElementById('btnSend');
+  const aiMessages = document.getElementById('aiMessages');
+  let chatHistory = [];
+
+  async function sendMessage() {
+    const text = aiInput.value.trim();
+    if (!text) return;
+
+    appendMessage('user', text);
+    aiInput.value = '';
+    chatHistory.push({ role: 'user', content: text });
+
+    // 타이핑 인디케이터
+    const typingEl = document.createElement('div');
+    typingEl.className = 'msg ai';
+    typingEl.id = 'typing';
+    typingEl.innerHTML = `<div class="msg-avatar">🤖</div><div class="msg-bubble" style="color:var(--text-sub);">입력 중...</div>`;
+    aiMessages.appendChild(typingEl);
+    aiMessages.scrollTop = aiMessages.scrollHeight;
+
+    try {
+      const client = window.geminiClient;
+      let response;
+
+      if (client && client.getApiKey()) {
+        // 현재 챕터 컨텍스트 포함
+        const ch = translatedBook.chapters[currentChapterIdx];
+        const chapterContext = ch.sections
+          ? ch.sections.map(s => s.translatedContent || '').join('\n').substring(0, 2000)
+          : '';
+
+        const systemPrompt = `당신은 번역된 책의 "${ch.title}" 챕터 전문 AI 튜터입니다.
+이 챕터 내용을 바탕으로 질문에 답변하세요.
+한국어로 친절하고 교육적으로 답변하세요.
+
+챕터 내용 요약:
+${chapterContext}`;
+
+        const contextMessages = chatHistory.slice(-6);
+        let fullPrompt = `${systemPrompt}\n\n`;
+        contextMessages.forEach(m => {
+          fullPrompt += `${m.role === 'user' ? '학생' : 'AI 튜터'}: ${m.content}\n`;
+        });
+        fullPrompt += 'AI 튜터:';
+
+        response = await client.callAPI(fullPrompt, { temperature: 0.7, maxTokens: 1024 });
+      } else {
+        response = '⚠️ Gemini API 키가 설정되지 않았습니다. 설정 페이지에서 API 키를 입력해주세요.';
+      }
+
+      document.getElementById('typing')?.remove();
+      appendMessage('ai', response);
+      chatHistory.push({ role: 'assistant', content: response });
+
+    } catch (err) {
+      document.getElementById('typing')?.remove();
+      appendMessage('ai', '❌ 오류가 발생했습니다: ' + err.message);
+    }
+  }
+
+  function appendMessage(type, text) {
+    const div = document.createElement('div');
+    div.className = `msg ${type}`;
+    const escaped = text.replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\n/g, '<br>');
+    div.innerHTML = `
+      <div class="msg-avatar">${type === 'ai' ? '🤖' : '👤'}</div>
+      <div class="msg-bubble">${escaped}</div>`;
+    aiMessages.appendChild(div);
+    aiMessages.scrollTop = aiMessages.scrollHeight;
+  }
+
+  btnSend.addEventListener('click', sendMessage);
+  aiInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+
+  // ===== Toast =====
+  function showToast(msg) {
+    const t = document.createElement('div');
+    t.style.cssText = `
+      position:fixed; bottom:24px; right:24px;
+      background:#1a1a2e; border:1px solid #e8b931; color:#e8b931;
+      padding:12px 20px; border-radius:8px; font-size:13px; font-weight:600;
+      z-index:9999; animation:fadeIn .3s ease;
+    `;
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3000);
+  }
+
+  // ===== 초기화 실행 =====
+  init();
+
+  // 페이지 로드 시 이전에 생성된 확장 콘텐츠가 있으면 복원
+  if (projectData && projectData.expandedContent) {
+    Object.keys(projectData.expandedContent).forEach(idx => {
+      expandedData[parseInt(idx)] = projectData.expandedContent[idx];
+    });
+    if (expandedData[0]) {
+      renderExpandedContent(expandedData[0]);
+    }
+  }
+</script>
+<script src="../js/gemini-client.js"></script>
+<script src="../js/content-expander.js"></script>
+<script src="../js/chatbot-widget.js"></script>
+</body>
+</html>

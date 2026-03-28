@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>지식 노트 - ReBook AI</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #1a1a2e;
+    --navy-light: #16213e;
+    --navy-mid: #0f3460;
+    --gold: #e8b931;
+    --gold-light: #f5d06a;
+    --white: #ffffff;
+    --text-main: #e8e8f0;
+    --text-sub: #a0a0b8;
+    --sidebar-w: 240px;
+    --radius: 12px;
+    --hl-yellow: rgba(255,235,59,0.3);
+    --hl-green: rgba(76,175,80,0.3);
+    --hl-blue: rgba(33,150,243,0.3);
+    --hl-pink: rgba(233,30,99,0.3);
+  }
+
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #f4f5f9;
+    color: #333;
+    display: flex;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--navy-light);
+    border-right: 1px solid rgba(232,185,49,0.15);
+    display: flex; flex-direction: column;
+    position: fixed; top: 0; left: 0; bottom: 0; z-index: 100;
+    transition: transform 0.3s ease;
+  }
+  .sidebar-logo {
+    padding: 16px; border-bottom: 1px solid rgba(232,185,49,0.2);
+    display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+  }
+  .sidebar-logo .logo-icon { font-size: 22px; }
+  .sidebar-logo .logo-text { color: var(--gold); font-weight: 700; font-size: 13px; line-height: 1.3; }
+  .sidebar-section { margin-bottom: 6px; }
+  .sidebar-label {
+    font-size: 0.7rem; font-weight: 700; color: rgba(255,255,255,0.55);
+    letter-spacing: 1.5px; text-transform: uppercase;
+    padding: 0 20px 8px; margin-top: 12px;
+  }
+  .sidebar-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 20px; color: rgba(255,255,255,0.9);
+    text-decoration: none; font-size: 0.9rem;
+    transition: all 0.2s; border-left: 3px solid transparent;
+  }
+  .sidebar-item:hover { color: var(--white); background: rgba(255,255,255,0.06); }
+  .sidebar-item.active { color: var(--gold); background: rgba(232,185,49,0.1); border-left-color: var(--gold); }
+  .sidebar-icon { font-size: 1rem; width: 20px; text-align: center; }
+
+  /* MAIN */
+  .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* TOPBAR */
+  .topbar {
+    background: #ffffff; border-bottom: 1px solid #e2e2ea;
+    padding: 16px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 16px; }
+  .hamburger { display: none; background: none; border: none; cursor: pointer; flex-direction: column; gap: 5px; padding: 4px; }
+  .hamburger span { display: block; width: 22px; height: 2px; background: var(--text-main); border-radius: 2px; }
+  .page-title { font-size: 20px; font-weight: 700; color: #333; }
+  .page-title span { color: var(--gold); }
+  .btn-new {
+    background: var(--gold); color: var(--navy); border: none;
+    padding: 9px 18px; border-radius: 8px; font-size: 13px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;
+  }
+  .btn-new:hover { background: var(--gold-light); transform: translateY(-1px); }
+
+  /* LAYOUT */
+  .notes-layout {
+    flex: 1; display: flex; overflow: hidden;
+  }
+
+  /* LEFT PANEL - Note List */
+  .notes-list-panel {
+    width: 300px;
+    min-width: 260px;
+    background: #ffffff;
+    border-right: 1px solid #e2e2ea;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .notes-list-header {
+    padding: 16px 18px;
+    border-bottom: 1px solid #e8eaf0;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .notes-search {
+    background: #f4f5f9; border: 1px solid #e0e0e8;
+    color: #333; padding: 9px 14px; border-radius: 8px;
+    font-size: 13px; font-family: system-ui; width: 100%;
+  }
+  .notes-search:focus { outline: none; border-color: rgba(232,185,49,0.4); }
+  .notes-search::placeholder { color: #999; }
+  .notes-count { font-size: 11.5px; color: #777; }
+  .notes-scroll { flex: 1; overflow-y: auto; padding: 10px 10px; display: flex; flex-direction: column; gap: 8px; }
+
+  .note-card {
+    background: #f8f9fc;
+    border: 1px solid #e8eaf0;
+    border-radius: 10px;
+    padding: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-left: 3px solid transparent;
+  }
+  .note-card:hover { background: #f0f1f7; border-left-color: rgba(232,185,49,0.3); }
+  .note-card.active { background: rgba(232,185,49,0.08); border-color: rgba(232,185,49,0.25); border-left-color: var(--gold); }
+  .note-card-title { font-size: 13.5px; font-weight: 600; color: #333; margin-bottom: 5px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  .note-card-preview { font-size: 12px; color: #666; margin-bottom: 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.5; }
+  .note-card-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .note-card-date { font-size: 11px; color: var(--text-sub); }
+  .note-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+  .note-tag {
+    font-size: 10px; padding: 2px 7px; border-radius: 10px; font-weight: 600;
+  }
+  .tag-blue { background: rgba(33,150,243,0.2); color: #90caf9; }
+  .tag-green { background: rgba(76,175,80,0.2); color: #a5d6a7; }
+  .tag-gold { background: rgba(232,185,49,0.2); color: var(--gold); }
+  .tag-pink { background: rgba(233,30,99,0.2); color: #f48fb1; }
+  .tag-purple { background: rgba(156,39,176,0.2); color: #ce93d8; }
+
+  /* RIGHT PANEL - Editor */
+  .editor-panel {
+    flex: 1; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .editor-toolbar {
+    background: #ffffff;
+    border-bottom: 1px solid #e8eaf0;
+    padding: 12px 22px;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .toolbar-group { display: flex; gap: 4px; }
+  .toolbar-btn {
+    background: #f0f0f5; border: 1px solid #e0e0e8;
+    color: #666; width: 32px; height: 32px; border-radius: 6px;
+    cursor: pointer; font-size: 13px; transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .toolbar-btn:hover { background: rgba(232,185,49,0.15); color: var(--gold); border-color: rgba(232,185,49,0.3); }
+  .toolbar-sep { width: 1px; height: 24px; background: #e0e0e8; margin: 0 2px; }
+
+  /* Highlight buttons */
+  .hl-btn {
+    width: 22px; height: 22px; border-radius: 4px; cursor: pointer;
+    border: 2px solid transparent; transition: all 0.15s;
+    display: inline-block;
+  }
+  .hl-btn:hover, .hl-btn.active { transform: scale(1.2); border-color: var(--white); }
+  .hl-yellow { background: #ffeb3b; }
+  .hl-green { background: #4caf50; }
+  .hl-blue { background: #2196f3; }
+  .hl-pink { background: #e91e63; }
+
+  .toolbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .book-select {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+    color: var(--text-main); padding: 6px 12px; border-radius: 7px;
+    font-size: 12.5px; font-family: system-ui; cursor: pointer;
+  }
+  .book-select:focus { outline: none; border-color: rgba(232,185,49,0.4); }
+  .btn-save {
+    background: var(--gold); color: var(--navy); border: none;
+    padding: 7px 16px; border-radius: 7px; font-size: 12.5px; font-weight: 700;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .btn-save:hover { background: var(--gold-light); }
+
+  .editor-title-wrap {
+    padding: 18px 24px 0;
+  }
+  .editor-title-input {
+    background: transparent; border: none; border-bottom: 2px solid rgba(232,185,49,0.2);
+    color: #333; font-size: 22px; font-weight: 700; font-family: system-ui;
+    width: 100%; padding-bottom: 10px; transition: border-color 0.2s;
+  }
+  .editor-title-input:focus { outline: none; border-bottom-color: var(--gold); }
+  .editor-title-input::placeholder { color: #aaa; font-weight: 400; }
+
+  .editor-meta-row {
+    padding: 12px 24px;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    border-bottom: 1px solid #e8eaf0;
+  }
+  .meta-date { font-size: 12px; color: #888; }
+  .tags-display { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .tag-pill {
+    display: flex; align-items: center; gap: 4px;
+    background: rgba(232,185,49,0.12); border: 1px solid rgba(232,185,49,0.25);
+    color: var(--gold-light); padding: 3px 10px; border-radius: 12px;
+    font-size: 11.5px; font-weight: 500;
+  }
+  .tag-pill .rm-tag { cursor: pointer; font-size: 11px; opacity: 0.7; margin-left: 2px; }
+  .tag-pill .rm-tag:hover { opacity: 1; color: #ff6b6b; }
+  .tag-add-btn {
+    background: rgba(255,255,255,0.06); border: 1px dashed rgba(255,255,255,0.2);
+    color: var(--text-sub); padding: 3px 10px; border-radius: 12px;
+    font-size: 11.5px; cursor: pointer; transition: all 0.2s;
+  }
+  .tag-add-btn:hover { border-color: rgba(232,185,49,0.4); color: var(--gold); }
+
+  .tag-input-wrap {
+    display: none; align-items: center; gap: 6px;
+  }
+  .tag-input-wrap.show { display: flex; }
+  .tag-input {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(232,185,49,0.3);
+    color: var(--white); padding: 3px 10px; border-radius: 12px;
+    font-size: 11.5px; font-family: system-ui; width: 100px;
+  }
+  .tag-input:focus { outline: none; }
+
+  .editor-body {
+    flex: 1; padding: 20px 24px; overflow-y: auto;
+  }
+  .editor-content {
+    min-height: 400px; color: var(--text-main);
+    font-size: 14.5px; line-height: 1.85; outline: none;
+    word-break: break-word;
+  }
+  .editor-content:empty::before {
+    content: attr(data-placeholder); color: var(--text-sub); pointer-events: none;
+  }
+  .editor-content h2 { font-size: 18px; font-weight: 700; color: var(--gold-light); margin: 18px 0 10px; }
+  .editor-content h3 { font-size: 15px; font-weight: 600; color: var(--text-main); margin: 14px 0 8px; }
+  .editor-content p { margin-bottom: 10px; }
+  .editor-content strong { color: var(--gold-light); }
+  .editor-content mark.hl-yellow { background: var(--hl-yellow); border-radius: 2px; padding: 1px 2px; }
+  .editor-content mark.hl-green { background: var(--hl-green); border-radius: 2px; padding: 1px 2px; }
+  .editor-content mark.hl-blue { background: var(--hl-blue); border-radius: 2px; padding: 1px 2px; }
+  .editor-content mark.hl-pink { background: var(--hl-pink); border-radius: 2px; padding: 1px 2px; }
+  .editor-content ul, .editor-content ol { padding-left: 20px; margin-bottom: 10px; }
+  .editor-content li { margin-bottom: 5px; }
+  .editor-content blockquote {
+    border-left: 3px solid var(--gold); padding: 8px 16px;
+    background: rgba(232,185,49,0.05); border-radius: 0 6px 6px 0; margin: 12px 0;
+    color: var(--text-sub); font-style: italic;
+  }
+
+  /* Tag input modal */
+  .tag-modal {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5); z-index: 300;
+    align-items: center; justify-content: center;
+  }
+  .tag-modal.open { display: flex; }
+  .tag-modal-box {
+    background: var(--navy-light); border: 1px solid rgba(232,185,49,0.25);
+    border-radius: 12px; padding: 24px; width: 320px;
+  }
+  .tag-modal-title { font-size: 15px; font-weight: 700; color: var(--white); margin-bottom: 14px; }
+  .tag-modal-input {
+    width: 100%; background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(232,185,49,0.3); color: var(--white);
+    padding: 10px 14px; border-radius: 8px; font-size: 14px;
+    font-family: system-ui; margin-bottom: 12px;
+  }
+  .tag-modal-input:focus { outline: none; border-color: var(--gold); }
+  .tag-presets { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 16px; }
+  .tag-preset {
+    padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: opacity 0.15s; border: none;
+  }
+  .tag-preset:hover { opacity: 0.8; }
+  .tag-modal-btns { display: flex; gap: 8px; justify-content: flex-end; }
+  .tag-modal-btn {
+    padding: 8px 18px; border-radius: 7px; font-size: 13px; font-weight: 600;
+    cursor: pointer; border: none; transition: all 0.15s;
+  }
+  .tag-modal-btn-ok { background: var(--gold); color: var(--navy); }
+  .tag-modal-btn-ok:hover { background: var(--gold-light); }
+  .tag-modal-btn-cancel { background: rgba(255,255,255,0.08); color: var(--text-main); }
+
+  /* Sidebar overlay */
+  .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 90; }
+
+  @media (max-width: 768px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-overlay.show { display: block; }
+    .main { margin-left: 0; }
+    .hamburger { display: flex; }
+    .notes-layout { flex-direction: column; }
+    .notes-list-panel { width: 100%; height: 40vh; min-width: unset; border-right: none; border-bottom: 1px solid rgba(232,185,49,0.12); }
+    .topbar { padding: 14px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <img src="../assets/logo-rebook-ai.jpg" alt="ReBook AI" style="height:36px; border-radius:6px;">
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">메인</div>
+    <a href="dashboard.html" class="sidebar-item"><span class="sidebar-icon">📊</span>대시보드</a>
+    <a href="library.html" class="sidebar-item"><span class="sidebar-icon">📖</span>내 서재</a>
+    <a href="settings.html" class="sidebar-item"><span class="sidebar-icon">⚙️</span>설정</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">번역</div>
+    <a href="upload.html" class="sidebar-item"><span class="sidebar-icon">⬆️</span>책 업로드</a>
+    <a href="progress.html" class="sidebar-item"><span class="sidebar-icon">🔄</span>번역 진행 상태</a>
+    <a href="result.html" class="sidebar-item"><span class="sidebar-icon">📋</span>번역 결과</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">콘텐츠 확장</div>
+    <a href="ai-content.html" class="sidebar-item"><span class="sidebar-icon">🤖</span>AI 확장 콘텐츠</a>
+    <a href="summary-studio.html" class="sidebar-item"><span class="sidebar-icon">🎨</span>요약 스튜디오</a>
+    <a href="gallery.html" class="sidebar-item"><span class="sidebar-icon">🖼️</span>이미지 갤러리</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">출판</div>
+    <a href="publish-edit.html" class="sidebar-item"><span class="sidebar-icon">📰</span>출판편집</a>
+    <a href="publish.html" class="sidebar-item"><span class="sidebar-icon">📤</span>공유/출판</a>
+    <a href="notes.html" class="sidebar-item active"><span class="sidebar-icon">📝</span>지식 노트</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">도움말</div>
+    <a href="manual.html" class="sidebar-item"><span class="sidebar-icon">📚</span>매뉴얼</a>
+    <a href="architecture.html" class="sidebar-item"><span class="sidebar-icon">🏗️</span>구조도</a>
+  </div>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="hamburger" id="hamburger" aria-label="메뉴">
+        <span></span><span></span><span></span>
+      </button>
+      <h1 class="page-title">📝 지식 <span>노트</span></h1>
+    </div>
+    <div class="topbar-right">
+      <button class="btn-new" onclick="createNewNote()">+ 새 노트</button>
+    </div>
+  </div>
+
+  <div class="notes-layout">
+
+    <!-- Left: Note List -->
+    <div class="notes-list-panel">
+      <div class="notes-list-header">
+        <input type="text" class="notes-search" placeholder="🔍 노트 검색..." id="noteSearch" oninput="filterNotes(this.value)">
+        <span class="notes-count" id="notesCount">전체 4개의 노트</span>
+      </div>
+      <div class="notes-scroll" id="notesList">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- Right: Editor -->
+    <div class="editor-panel">
+      <div class="editor-toolbar">
+        <div class="toolbar-group">
+          <button class="toolbar-btn" onclick="execCmd('bold')" title="굵게"><b>B</b></button>
+          <button class="toolbar-btn" onclick="execCmd('italic')" title="기울임"><i>I</i></button>
+          <button class="toolbar-btn" onclick="execCmd('underline')" title="밑줄"><u>U</u></button>
+          <button class="toolbar-btn" onclick="execCmd('strikeThrough')" title="취소선"><s>S</s></button>
+        </div>
+        <div class="toolbar-sep"></div>
+        <div class="toolbar-group">
+          <button class="toolbar-btn" onclick="insertHeading(2)" title="제목 2">H2</button>
+          <button class="toolbar-btn" onclick="insertHeading(3)" title="제목 3">H3</button>
+          <button class="toolbar-btn" onclick="execCmd('insertUnorderedList')" title="목록">≡</button>
+          <button class="toolbar-btn" onclick="execCmd('insertOrderedList')" title="번호 목록">1.</button>
+          <button class="toolbar-btn" onclick="insertBlockquote()" title="인용">❝</button>
+        </div>
+        <div class="toolbar-sep"></div>
+        <div class="toolbar-group" style="align-items:center; gap:6px; padding: 0 2px;">
+          <span style="font-size:11px;color:var(--text-sub);">하이라이트:</span>
+          <span class="hl-btn hl-yellow" onclick="applyHighlight('hl-yellow')" title="노랑"></span>
+          <span class="hl-btn hl-green" onclick="applyHighlight('hl-green')" title="초록"></span>
+          <span class="hl-btn hl-blue" onclick="applyHighlight('hl-blue')" title="파랑"></span>
+          <span class="hl-btn hl-pink" onclick="applyHighlight('hl-pink')" title="분홍"></span>
+        </div>
+        <div class="toolbar-right">
+          <select class="book-select" id="bookSelect">
+            <option value="">📚 책 연결</option>
+            <option value="z2o">Zero to One</option>
+            <option value="atomic">Atomic Habits</option>
+            <option value="thinking">Thinking Fast and Slow</option>
+          </select>
+          <select class="book-select" id="chapterSelect" style="width:110px;">
+            <option value="">챕터 선택</option>
+            <option value="1">Chapter 1</option>
+            <option value="2">Chapter 2</option>
+            <option value="3">Chapter 3</option>
+          </select>
+          <button class="btn-save" onclick="saveNote()">💾 저장</button>
+        </div>
+      </div>
+
+      <!-- Title -->
+      <div class="editor-title-wrap">
+        <input type="text" class="editor-title-input" id="editorTitle" placeholder="노트 제목을 입력하세요...">
+      </div>
+
+      <!-- Meta row -->
+      <div class="editor-meta-row">
+        <span class="meta-date" id="editorDate">2026. 03. 27.</span>
+        <div class="tags-display" id="tagsDisplay">
+          <!-- tags rendered here -->
+        </div>
+        <button class="tag-add-btn" onclick="openTagModal()">+ 태그</button>
+      </div>
+
+      <!-- Editor body -->
+      <div class="editor-body">
+        <div class="editor-content" id="editorContent" contenteditable="true" data-placeholder="여기에 노트를 작성하세요... (Markdown 형식 지원)"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tag Modal -->
+<div class="tag-modal" id="tagModal">
+  <div class="tag-modal-box">
+    <div class="tag-modal-title">🏷️ 태그 추가</div>
+    <input type="text" class="tag-modal-input" id="tagModalInput" placeholder="태그 이름 입력..." maxlength="15">
+    <div class="tag-presets">
+      <button class="tag-preset tag-blue" style="background:rgba(33,150,243,0.25);color:#90caf9;" onclick="setTagPreset('전략')">전략</button>
+      <button class="tag-preset tag-green" style="background:rgba(76,175,80,0.25);color:#a5d6a7;" onclick="setTagPreset('혁신')">혁신</button>
+      <button class="tag-preset tag-gold" style="background:rgba(232,185,49,0.2);color:var(--gold);" onclick="setTagPreset('경영')">경영</button>
+      <button class="tag-preset tag-pink" style="background:rgba(233,30,99,0.2);color:#f48fb1;" onclick="setTagPreset('심리학')">심리학</button>
+      <button class="tag-preset tag-purple" style="background:rgba(156,39,176,0.2);color:#ce93d8;" onclick="setTagPreset('창업')">창업</button>
+      <button class="tag-preset" style="background:rgba(255,255,255,0.08);color:var(--text-sub);" onclick="setTagPreset('중요')">중요</button>
+    </div>
+    <div class="tag-modal-btns">
+      <button class="tag-modal-btn tag-modal-btn-cancel" onclick="closeTagModal()">취소</button>
+      <button class="tag-modal-btn tag-modal-btn-ok" onclick="confirmAddTag()">추가</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Data
+  const notesData = [
+    {
+      id: 1,
+      title: '0에서 1로 — 핵심 인사이트',
+      preview: '피터 틸의 핵심 주장: 진정한 혁신은 복사가 아닌 창조다. 수직적 진보의 중요성과 기술 스타트업의 역할을 정리.',
+      date: '2026. 03. 27.',
+      book: 'Zero to One',
+      chapter: 'Chapter 1-2',
+      tags: [{ text: '혁신', cls: 'tag-green' }, { text: '창업', cls: 'tag-purple' }],
+      content: `<h2>핵심 아이디어</h2><p>피터 틸은 미래를 두 가지 방향으로 구분한다:</p><ul><li><strong>수직적 진보 (0→1)</strong>: 새로운 것 창조, 기술 혁신</li><li><strong>수평적 진보 (1→n)</strong>: 기존 것을 복제·확장, 세계화</li></ul><h3>핵심 통찰</h3><blockquote>가장 반직관적이지만 중요한 사실: 경쟁은 좋은 것이 아니다. 독점이 혁신의 결과이자 조건이다.</blockquote><p>스타트업이 혁신에 최적인 이유는 <mark class="hl-yellow">작은 규모가 오히려 강점</mark>이 되기 때문이다. 대기업의 관료주의를 피하고, 모두가 미래를 함께 설계하는 문화를 만들 수 있다.</p><h3>실천 적용</h3><ol><li>내 비즈니스/커리어가 1→n인지 0→1인지 점검할 것</li><li>아직 없는 시장을 찾아 먼저 소규모 독점 구축</li><li>네트워크 효과를 만들 수 있는 제품 설계</li></ol>`
+    },
+    {
+      id: 2,
+      title: '독점 기업의 7가지 특성',
+      preview: 'Ch.5에서 다루는 독점 기업의 공통 특성 요약. 독점 기술, 네트워크 효과, 규모의 경제, 브랜드 파워.',
+      date: '2026. 03. 26.',
+      book: 'Zero to One',
+      chapter: 'Chapter 5',
+      tags: [{ text: '경영', cls: 'tag-gold' }, { text: '전략', cls: 'tag-blue' }],
+      content: `<h2>독점 기업의 특성</h2><p>피터 틸이 분석한 독점 기업의 핵심 4가지 특성:</p><ul><li><mark class="hl-green"><strong>독점 기술</strong></mark>: 경쟁사 대비 최소 10배 이상 뛰어난 기술</li><li><mark class="hl-blue"><strong>네트워크 효과</strong></mark>: 사용자가 많을수록 더 가치있어지는 구조</li><li><strong>규모의 경제</strong>: 생산량이 늘어날수록 단위 비용 감소</li><li><mark class="hl-pink"><strong>브랜드 파워</strong></mark>: 단순 인지도를 넘어선 아이덴티티</li></ul><h3>작은 시장에서 시작하라</h3><p>독점의 역설: 큰 시장에서 1%보다 작은 시장에서 100%가 낫다. 처음에는 틈새 시장을 완전히 지배하고, 그 다음 확장한다.</p><blockquote>아마존: 책 → 미디어 전체 → 모든 리테일<br>페이팔: eBay 파워셀러 → 전체 이커머스</blockquote>`
+    },
+    {
+      id: 3,
+      title: '아토믹 해빗 — 습관 루프 분석',
+      preview: '제임스 클리어의 4단계 습관 루프. 신호-갈망-반응-보상. 2분 법칙과 환경 설계의 중요성.',
+      date: '2026. 03. 24.',
+      book: 'Atomic Habits',
+      chapter: 'Chapter 3',
+      tags: [{ text: '심리학', cls: 'tag-pink' }, { text: '중요', cls: 'tag-blue' }],
+      content: `<h2>4단계 습관 루프</h2><p>James Clear가 정의한 습관의 4단계 구조:</p><ol><li><strong>신호 (Cue)</strong>: 행동을 유발하는 트리거</li><li><strong>갈망 (Craving)</strong>: 변화에 대한 동기와 욕구</li><li><strong>반응 (Response)</strong>: 실제 습관, 생각 또는 행동</li><li><strong>보상 (Reward)</strong>: 목표를 충족시키고 루프를 완성</li></ol><h3>2분 법칙</h3><blockquote>새로운 습관은 2분 이내에 실행할 수 있어야 한다. "매일 책 읽기" → "책 한 페이지 읽기"</blockquote><h3>환경 설계</h3><p><mark class="hl-yellow">의지력에 의존하지 말고 환경을 설계하라.</mark> 좋은 습관을 위한 마찰을 줄이고, 나쁜 습관을 위한 마찰을 늘려라.</p>`
+    },
+    {
+      id: 4,
+      title: '퀵 노트 — 생각 메모',
+      preview: '읽다가 떠오른 아이디어들. 독점과 경쟁에 대한 개인적 해석. 한국 스타트업 생태계에의 적용.',
+      date: '2026. 03. 23.',
+      book: 'Zero to One',
+      chapter: 'Chapter 3-4',
+      tags: [{ text: '아이디어', cls: 'tag-purple' }],
+      content: `<h2>떠오른 생각들</h2><p>독점에 대한 틸의 주장을 들으면서 한국 스타트업 생태계를 생각해봤다.</p><p><mark class="hl-pink">배달의 민족은 어떻게 0→1을 달성했나?</mark> 단순히 전화 주문을 앱으로 옮긴 게 아니라, 소상공인과 소비자 모두에게 새로운 가치를 창출했다.</p><h3>추가 조사 필요 항목</h3><ul><li>한국에서의 독점 규제와 혁신의 관계</li><li>카카오, 네이버의 플랫폼 독점 전략 분석</li><li>B2B SaaS에서 0→1 전략이 작동하는가?</li></ul>`
+    }
+  ];
+
+  let currentNoteId = 1;
+  let currentTags = [];
+
+  // Render note list
+  function renderNoteList(data) {
+    const list = document.getElementById('notesList');
+    list.innerHTML = '';
+    data.forEach(note => {
+      const card = document.createElement('div');
+      card.className = 'note-card' + (note.id === currentNoteId ? ' active' : '');
+      card.innerHTML = `
+        <div class="note-card-title">${note.title}</div>
+        <div class="note-card-preview">${note.preview}</div>
+        <div class="note-card-meta">
+          <span class="note-card-date">${note.date}</span>
+          <div class="note-tags">${note.tags.map(t => `<span class="note-tag ${t.cls}">${t.text}</span>`).join('')}</div>
+        </div>`;
+      card.addEventListener('click', () => loadNote(note.id));
+      list.appendChild(card);
+    });
+    document.getElementById('notesCount').textContent = `전체 ${data.length}개의 노트`;
+  }
+
+  function loadNote(id) {
+    currentNoteId = id;
+    const note = notesData.find(n => n.id === id);
+    if (!note) return;
+    document.getElementById('editorTitle').value = note.title;
+    document.getElementById('editorDate').textContent = note.date;
+    document.getElementById('editorContent').innerHTML = note.content;
+    currentTags = [...note.tags];
+    renderTags();
+    renderNoteList(notesData);
+  }
+
+  function renderTags() {
+    const display = document.getElementById('tagsDisplay');
+    display.innerHTML = currentTags.map((t, i) =>
+      `<span class="tag-pill">${t.text}<span class="rm-tag" onclick="removeTag(${i})">✕</span></span>`
+    ).join('');
+  }
+
+  function removeTag(i) {
+    currentTags.splice(i, 1);
+    renderTags();
+  }
+
+  // Filter
+  function filterNotes(q) {
+    const filtered = notesData.filter(n =>
+      n.title.includes(q) || n.preview.includes(q) || n.book.includes(q)
+    );
+    renderNoteList(filtered);
+  }
+
+  // New note
+  function createNewNote() {
+    const newNote = {
+      id: Date.now(),
+      title: '새 노트',
+      preview: '내용을 입력하세요...',
+      date: new Date().toLocaleDateString('ko-KR', { year:'numeric', month:'2-digit', day:'2-digit' }).replace(/\. /g, '. '),
+      book: '', chapter: '', tags: [],
+      content: ''
+    };
+    notesData.unshift(newNote);
+    loadNote(newNote.id);
+    document.getElementById('editorTitle').focus();
+    showToast('📝 새 노트가 생성되었습니다!');
+  }
+
+  // Save note
+  function saveNote() {
+    const note = notesData.find(n => n.id === currentNoteId);
+    if (note) {
+      note.title = document.getElementById('editorTitle').value || '제목 없음';
+      note.content = document.getElementById('editorContent').innerHTML;
+      note.tags = [...currentTags];
+      note.preview = document.getElementById('editorContent').textContent.substring(0, 80);
+      renderNoteList(notesData);
+    }
+    showToast('💾 저장 완료!');
+  }
+
+  // Editor commands
+  function execCmd(cmd) {
+    document.getElementById('editorContent').focus();
+    document.execCommand(cmd, false, null);
+  }
+
+  function insertHeading(level) {
+    document.getElementById('editorContent').focus();
+    document.execCommand('formatBlock', false, `h${level}`);
+  }
+
+  function insertBlockquote() {
+    document.getElementById('editorContent').focus();
+    document.execCommand('formatBlock', false, 'blockquote');
+  }
+
+  function applyHighlight(cls) {
+    const sel = window.getSelection();
+    if (!sel.rangeCount || sel.isCollapsed) { showToast('텍스트를 선택한 후 하이라이트를 적용하세요'); return; }
+    document.execCommand('removeFormat');
+    const range = sel.getRangeAt(0);
+    const mark = document.createElement('mark');
+    mark.className = cls;
+    try {
+      range.surroundContents(mark);
+    } catch(e) {
+      const content = range.extractContents();
+      mark.appendChild(content);
+      range.insertNode(mark);
+    }
+    sel.removeAllRanges();
+  }
+
+  // Tag modal
+  function openTagModal() { document.getElementById('tagModal').classList.add('open'); document.getElementById('tagModalInput').focus(); }
+  function closeTagModal() { document.getElementById('tagModal').classList.remove('open'); document.getElementById('tagModalInput').value = ''; }
+  function setTagPreset(val) { document.getElementById('tagModalInput').value = val; }
+  function confirmAddTag() {
+    const val = document.getElementById('tagModalInput').value.trim();
+    if (!val) return;
+    const classes = ['tag-blue','tag-green','tag-gold','tag-pink','tag-purple'];
+    const cls = classes[currentTags.length % classes.length];
+    currentTags.push({ text: val, cls });
+    renderTags();
+    closeTagModal();
+  }
+
+  // Keyboard save
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); saveNote(); }
+  });
+
+  // Sidebar
+  document.getElementById('hamburger').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('sidebarOverlay').classList.toggle('show');
+  });
+  document.getElementById('sidebarOverlay').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebarOverlay').classList.remove('show');
+  });
+
+  function showToast(msg) {
+    const t = document.createElement('div');
+    t.style.cssText = 'position:fixed;bottom:24px;right:24px;background:#1a1a2e;border:1px solid #e8b931;color:#e8b931;padding:12px 20px;border-radius:8px;font-size:13px;font-weight:600;z-index:9999;';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2500);
+  }
+
+  // Initialize
+  renderNoteList(notesData);
+  loadNote(1);
+</script>
+<script src="../js/gemini-client.js"></script>
+<script src="../js/chatbot-widget.js"></script>
+</body>
+</html>

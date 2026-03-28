@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ReBook AI - 외국 책을 한국어 AI 콘텐츠로</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --navy: #1a1a2e;
+      --sub-navy: #16213e;
+      --gold: #e8b931;
+      --light-gold: #f5d76e;
+      --white: #ffffff;
+      --light-gray: #f0f0f0;
+      --text-muted: #a0a0b0;
+      --card-bg: #0f3460;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Segoe UI', 'Apple SD Gothic Neo', sans-serif; background: var(--white); color: #333; }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+      background: rgba(26,26,46,0.97); backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(232,185,49,0.2);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 5%; height: 64px;
+    }
+    .nav-logo {
+      font-size: 1.3rem; font-weight: 700; color: var(--gold);
+      text-decoration: none; display: flex; align-items: center; gap: 8px;
+    }
+    .nav-menu { display: flex; gap: 2px; list-style: none; }
+    .nav-menu a {
+      color: rgba(255,255,255,1); text-decoration: none;
+      padding: 8px 14px; border-radius: 6px; font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+    .nav-menu a:hover { color: var(--gold); background: rgba(232,185,49,0.1); }
+    .nav-right { display: flex; align-items: center; gap: 12px; }
+    .btn-login {
+      background: var(--gold); color: var(--navy);
+      border: none; padding: 8px 20px; border-radius: 6px;
+      font-weight: 600; cursor: pointer; font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+    .btn-login:hover { background: var(--light-gold); transform: translateY(-1px); }
+    .hamburger {
+      display: none; flex-direction: column; gap: 5px;
+      cursor: pointer; padding: 4px;
+    }
+    .hamburger span {
+      display: block; width: 24px; height: 2px;
+      background: var(--white); border-radius: 2px; transition: all 0.3s;
+    }
+    .mobile-menu {
+      display: none; position: fixed; top: 64px; left: 0; right: 0;
+      background: var(--sub-navy); padding: 20px; z-index: 999;
+      flex-direction: column; gap: 4px;
+    }
+    .mobile-menu.open { display: flex; }
+    .mobile-menu a {
+      color: rgba(255,255,255,1); text-decoration: none;
+      padding: 12px 16px; border-radius: 6px; font-size: 0.95rem;
+      transition: background 0.2s;
+    }
+    .mobile-menu a:hover { background: rgba(232,185,49,0.15); color: var(--gold); }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      background: linear-gradient(135deg, var(--navy) 0%, var(--sub-navy) 60%, #0f3460 100%);
+      display: flex; align-items: center; justify-content: center;
+      padding: 100px 5% 60px;
+      position: relative; overflow: hidden;
+    }
+    .hero::before {
+      content: ''; position: absolute; top: -30%; right: -10%;
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(232,185,49,0.08) 0%, transparent 70%);
+      border-radius: 50%;
+    }
+    .hero-inner {
+      max-width: 1100px; width: 100%;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center;
+    }
+    .hero-content { z-index: 1; }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(232,185,49,0.15); border: 1px solid rgba(232,185,49,0.3);
+      color: var(--gold); padding: 6px 14px; border-radius: 20px;
+      font-size: 0.8rem; font-weight: 600; margin-bottom: 20px;
+      letter-spacing: 0.5px;
+    }
+    .hero h1 {
+      font-size: clamp(1.8rem, 3.5vw, 3rem);
+      color: var(--white); line-height: 1.3; font-weight: 800;
+      margin-bottom: 20px;
+    }
+    .hero h1 span { color: var(--gold); }
+    .hero-sub {
+      color: rgba(255,255,255,0.97); font-size: 1.05rem;
+      line-height: 1.7; margin-bottom: 36px;
+    }
+    .hero-btns { display: flex; gap: 14px; flex-wrap: wrap; }
+    .btn-primary {
+      background: var(--gold); color: var(--navy);
+      padding: 14px 28px; border-radius: 8px; border: 1.5px solid #d4a82a;
+      font-weight: 700; font-size: 1rem; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 8px;
+      transition: all 0.2s; box-shadow: 0 4px 20px rgba(232,185,49,0.3);
+    }
+    .btn-primary:hover { background: var(--light-gold); transform: translateY(-2px); box-shadow: 0 6px 28px rgba(232,185,49,0.4); }
+    .btn-outline {
+      background: transparent; color: var(--white);
+      padding: 14px 28px; border-radius: 8px;
+      border: 1.5px solid rgba(232,185,49,0.3);
+      font-weight: 600; font-size: 1rem; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 8px;
+      transition: all 0.2s;
+    }
+    .btn-outline:hover { border-color: var(--gold); color: var(--gold); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(232,185,49,0.3); }
+
+    /* Book Illustration */
+    .hero-visual { display: flex; justify-content: center; align-items: center; }
+    .book-wrap {
+      position: relative; width: 280px; height: 360px;
+      animation: float 4s ease-in-out infinite;
+    }
+    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-14px)} }
+    .book {
+      width: 220px; height: 300px;
+      background: linear-gradient(135deg, #2a4a8a, #1a3060);
+      border-radius: 4px 16px 16px 4px;
+      position: relative; box-shadow: -8px 8px 30px rgba(0,0,0,0.5), 8px 4px 20px rgba(0,0,0,0.3);
+      overflow: hidden;
+    }
+    .book-spine {
+      position: absolute; left: 0; top: 0; bottom: 0; width: 28px;
+      background: linear-gradient(180deg, #1a1a2e, #0a0a1a);
+      border-right: 2px solid rgba(232,185,49,0.3);
+    }
+    .book-cover {
+      position: absolute; left: 28px; right: 0; top: 0; bottom: 0;
+      padding: 20px 16px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .book-title-bar {
+      background: var(--gold); height: 4px; border-radius: 2px; width: 80%;
+    }
+    .book-subtitle-bar {
+      background: rgba(232,185,49,0.4); height: 3px; border-radius: 2px; width: 60%;
+    }
+    .book-lines { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; flex: 1; }
+    .book-line {
+      height: 2px; border-radius: 1px;
+      background: rgba(255,255,255,0.15);
+    }
+    .book-line:nth-child(odd) { width: 95%; }
+    .book-line:nth-child(even) { width: 75%; }
+    .book-badge {
+      position: absolute; top: -10px; right: -10px;
+      width: 60px; height: 60px; border-radius: 50%;
+      background: var(--gold); display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; box-shadow: 0 4px 16px rgba(232,185,49,0.5);
+      animation: spin-slow 8s linear infinite;
+    }
+    @keyframes spin-slow { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
+    .arrow-right {
+      position: absolute; right: -40px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 2rem; color: var(--gold); opacity: 0.8;
+      animation: pulse-arrow 1.5s ease-in-out infinite;
+    }
+    @keyframes pulse-arrow { 0%,100%{transform:translateY(-50%) translateX(0)} 50%{transform:translateY(-50%) translateX(6px)} }
+    .book-translated {
+      position: absolute; right: 0; bottom: -20px;
+      width: 160px; height: 210px;
+      background: linear-gradient(135deg, #1a4a3a, #0f2e25);
+      border-radius: 4px 10px 10px 4px;
+      box-shadow: -4px 6px 20px rgba(0,0,0,0.4);
+      transform: rotate(8deg);
+      overflow: hidden;
+    }
+    .book-translated-inner {
+      position: absolute; left: 18px; right: 0; top: 0; bottom: 0;
+      padding: 14px 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .translated-title { color: var(--gold); font-size: 0.45rem; font-weight: 700; letter-spacing: 0.5px; }
+    .translated-lines { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+    .translated-line { height: 1.5px; border-radius: 1px; background: rgba(255,255,255,0.2); }
+    .translated-line:nth-child(odd) { width: 90%; }
+    .translated-line:nth-child(even) { width: 70%; }
+
+    /* ── SECTION COMMON ── */
+    section { padding: 80px 5%; }
+    .section-title {
+      text-align: center; font-size: clamp(1.5rem,2.5vw,2rem);
+      font-weight: 800; color: var(--navy); margin-bottom: 12px;
+    }
+    .section-sub {
+      text-align: center; color: #333; font-size: 1rem;
+      margin-bottom: 50px; max-width: 600px; margin-left: auto; margin-right: auto;
+    }
+    .section-inner { max-width: 1100px; margin: 0 auto; }
+
+    /* ── PROCESS ── */
+    .process { background: var(--light-gray); }
+    .process-steps {
+      display: flex; align-items: center; justify-content: center;
+      gap: 0; flex-wrap: nowrap;
+    }
+    .process-card {
+      background: var(--white); border-radius: 16px;
+      padding: 36px 28px; text-align: center; flex: 1;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.07);
+      border: 1.5px solid rgba(232,185,49,0.15);
+      transition: all 0.3s; max-width: 280px;
+    }
+    .process-card:hover { transform: translateY(-6px); box-shadow: 0 8px 32px rgba(0,0,0,0.12); }
+    .process-icon {
+      font-size: 2.8rem; margin-bottom: 16px;
+      display: flex; align-items: center; justify-content: center;
+      width: 72px; height: 72px; background: rgba(232,185,49,0.1);
+      border-radius: 50%; margin: 0 auto 16px;
+    }
+    .process-step-num {
+      font-size: 0.75rem; font-weight: 700; color: var(--gold);
+      letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px;
+    }
+    .process-card h3 { font-size: 1.15rem; color: var(--navy); margin-bottom: 10px; }
+    .process-card p { color: #333; font-size: 0.9rem; line-height: 1.6; }
+    .process-arrow {
+      font-size: 1.8rem; color: var(--gold);
+      padding: 0 12px; flex-shrink: 0;
+      animation: pulse-arrow 2s ease-in-out infinite;
+    }
+
+    /* ── FEATURES ── */
+    .features-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;
+    }
+    .feature-card {
+      background: var(--white); border: 1.5px solid rgba(232,185,49,0.2);
+      border-radius: 14px; padding: 28px 24px;
+      transition: all 0.3s; cursor: default;
+    }
+    .feature-card:hover {
+      border-color: var(--gold); transform: translateY(-4px);
+      box-shadow: 0 8px 28px rgba(232,185,49,0.12);
+    }
+    .feature-icon { font-size: 2rem; margin-bottom: 14px; }
+    .feature-card h3 { font-size: 1rem; color: var(--navy); margin-bottom: 8px; font-weight: 700; }
+    .feature-card p { color: #333; font-size: 0.88rem; line-height: 1.6; }
+
+    /* ── STATS ── */
+    .stats { background: var(--navy); }
+    .stats .section-title { color: var(--white); }
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(4,1fr); gap: 24px;
+    }
+    .stat-card { text-align: center; padding: 28px 16px; border: 1px solid rgba(232,185,49,0.2); border-radius: 12px; }
+    .stat-number {
+      font-size: clamp(1.8rem,3vw,2.8rem); font-weight: 800;
+      color: var(--gold); display: block; margin-bottom: 8px;
+    }
+    .stat-label { color: rgba(255,255,255,0.95); font-size: 0.95rem; }
+
+    /* ── PRICING ── */
+    .pricing { background: var(--light-gray); }
+    .pricing-grid {
+      display: grid; grid-template-columns: repeat(3,1fr); gap: 28px;
+    }
+    .pricing-card {
+      background: var(--white); border-radius: 18px; padding: 36px 28px;
+      border: 1.5px solid rgba(232,185,49,0.2); transition: all 0.3s; position: relative;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.08);
+    }
+    .pricing-card:hover { border-color: var(--gold); transform: translateY(-6px); }
+    .pricing-card.featured {
+      border-color: var(--gold); background: var(--navy);
+      transform: scale(1.04);
+    }
+    .pricing-card.featured:hover { transform: scale(1.04) translateY(-4px); }
+    .popular-badge {
+      position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+      background: var(--gold); color: var(--navy); padding: 4px 18px;
+      border-radius: 20px; font-size: 0.78rem; font-weight: 700;
+    }
+    .pricing-name {
+      font-size: 1.1rem; font-weight: 700; margin-bottom: 8px;
+      color: var(--navy);
+    }
+    .featured .pricing-name { color: var(--white); }
+    .pricing-price {
+      font-size: 2.2rem; font-weight: 800; color: var(--gold);
+      margin-bottom: 6px;
+    }
+    .pricing-price span { font-size: 0.9rem; font-weight: 400; color: #444; }
+    .featured .pricing-price span { color: rgba(255,255,255,0.85); }
+    .pricing-desc { font-size: 0.85rem; color: #333; margin-bottom: 24px; }
+    .featured .pricing-desc { color: rgba(255,255,255,0.9); }
+    .pricing-features { list-style: none; margin-bottom: 28px; display: flex; flex-direction: column; gap: 10px; }
+    .pricing-features li {
+      font-size: 0.88rem; color: #222; display: flex; align-items: center; gap: 8px;
+    }
+    .featured .pricing-features li { color: rgba(255,255,255,1); }
+    .pricing-features li::before { content: '✓'; color: var(--gold); font-weight: 700; flex-shrink: 0; }
+    .btn-pricing {
+      width: 100%; padding: 12px; border-radius: 8px;
+      font-weight: 700; font-size: 0.95rem; cursor: pointer; border: none;
+      transition: all 0.2s;
+    }
+    .btn-pricing-outline {
+      background: transparent; color: var(--navy);
+      border: 2px solid var(--navy);
+    }
+    .btn-pricing-outline:hover { background: var(--navy); color: var(--white); }
+    .btn-pricing-gold { background: var(--gold); color: var(--navy); }
+    .btn-pricing-gold:hover { background: var(--light-gold); transform: translateY(-1px); }
+    .btn-pricing-white { background: var(--white); color: var(--navy); }
+    .btn-pricing-white:hover { background: var(--light-gold); }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--navy); color: rgba(255,255,255,0.9);
+      padding: 60px 5% 30px;
+    }
+    .footer-grid {
+      max-width: 1100px; margin: 0 auto;
+      display: grid; grid-template-columns: repeat(4,1fr); gap: 40px;
+      padding-bottom: 40px; border-bottom: 1px solid rgba(255,255,255,0.1);
+      margin-bottom: 24px;
+    }
+    .footer-col h4 { color: var(--gold); font-size: 0.9rem; font-weight: 700; margin-bottom: 16px; letter-spacing: 0.5px; }
+    .footer-col p { font-size: 0.85rem; line-height: 1.7; }
+    .footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .footer-col ul li a {
+      color: rgba(255,255,255,0.9); text-decoration: none;
+      font-size: 0.85rem; transition: color 0.2s;
+    }
+    .footer-col ul li a:hover { color: var(--gold); }
+    .footer-bottom {
+      max-width: 1100px; margin: 0 auto;
+      text-align: center; font-size: 0.8rem; color: rgba(255,255,255,0.85);
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      .nav-menu { display: none; }
+      .hamburger { display: flex; }
+      .hero-inner { grid-template-columns: 1fr; gap: 40px; text-align: center; }
+      .hero-btns { justify-content: center; }
+      .hero-visual { order: -1; }
+      .book-wrap { width: 220px; height: 280px; }
+      .book { width: 160px; height: 220px; }
+      .process-steps { flex-direction: column; gap: 20px; }
+      .process-arrow { transform: rotate(90deg); padding: 0; }
+      .process-card { max-width: 100%; }
+      .features-grid { grid-template-columns: repeat(2,1fr); }
+      .stats-grid { grid-template-columns: repeat(2,1fr); }
+      .pricing-grid { grid-template-columns: 1fr; }
+      .pricing-card.featured { transform: none; }
+      .footer-grid { grid-template-columns: repeat(2,1fr); gap: 28px; }
+    }
+    @media (max-width: 480px) {
+      .features-grid { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: repeat(2,1fr); }
+      .footer-grid { grid-template-columns: 1fr; }
+      .hero-btns { flex-direction: column; align-items: center; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="index.html" class="nav-logo" style="display:flex;align-items:center;gap:10px;">
+    <img src="assets/logo-rebook-ai.jpg" alt="ReBook AI" style="height:36px;border-radius:6px;">
+  </a>
+  <ul class="nav-menu">
+    <li><a href="pages/dashboard.html">내 서재</a></li>
+    <li><a href="pages/upload.html">책 업로드</a></li>
+    <li><a href="pages/ai-content.html">AI 확장</a></li>
+    <li><a href="pages/gallery.html">이미지 갤러리</a></li>
+    <li><a href="pages/publish-edit.html">출판편집</a></li>
+    <li><a href="pages/summary-studio.html">요약 스튜디오</a></li>
+    <li><a href="pages/manual.html">매뉴얼</a></li>
+  </ul>
+  <div class="nav-right">
+    <button class="btn-login">로그인</button>
+    <div class="hamburger" id="hamburger" onclick="toggleMenu()">
+      <span></span><span></span><span></span>
+    </div>
+  </div>
+</nav>
+<div class="mobile-menu" id="mobileMenu">
+  <a href="pages/dashboard.html">📖 내 서재</a>
+  <a href="pages/upload.html">⬆️ 책 업로드</a>
+  <a href="pages/ai-content.html">🤖 AI 확장</a>
+  <a href="pages/gallery.html">🖼️ 이미지 갤러리</a>
+  <a href="pages/publish-edit.html">✏️ 출판편집</a>
+  <a href="pages/summary-studio.html">📝 요약 스튜디오</a>
+  <a href="pages/manual.html">📚 매뉴얼</a>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-content">
+      <div class="hero-badge">✨ AI 기반 번역 플랫폼</div>
+      <h1>외국 책을<br><span>한국어 AI 콘텐츠</span>로<br>재탄생</h1>
+      <p class="hero-sub">
+        PDF 한 권이면 충분합니다.<br>
+        AI가 번역, 구조화, 시각화까지 완성합니다.
+      </p>
+      <div class="hero-btns">
+        <a href="pages/dashboard.html" class="btn-primary">🚀 무료로 시작하기</a>
+        <a href="#process" class="btn-outline">🔍 플랫폼 둘러보기</a>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="book-wrap">
+        <div class="book">
+          <div class="book-spine"></div>
+          <div class="book-cover">
+            <div class="book-title-bar"></div>
+            <div class="book-subtitle-bar"></div>
+            <div class="book-lines">
+              <div class="book-line"></div><div class="book-line"></div>
+              <div class="book-line"></div><div class="book-line"></div>
+              <div class="book-line"></div><div class="book-line"></div>
+              <div class="book-line"></div><div class="book-line"></div>
+              <div class="book-line"></div><div class="book-line"></div>
+            </div>
+          </div>
+          <div class="book-badge">🤖</div>
+          <div class="arrow-right">→</div>
+        </div>
+        <div class="book-translated">
+          <div style="position:absolute;left:0;top:0;bottom:0;width:18px;background:linear-gradient(180deg,#0a1e14,#050f0a);border-right:1px solid rgba(232,185,49,0.2)"></div>
+          <div class="book-translated-inner">
+            <div class="translated-title">한국어 번역본</div>
+            <div class="translated-lines">
+              <div class="translated-line"></div><div class="translated-line"></div>
+              <div class="translated-line"></div><div class="translated-line"></div>
+              <div class="translated-line"></div><div class="translated-line"></div>
+              <div class="translated-line"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROCESS -->
+<section class="process" id="process">
+  <div class="section-inner">
+    <h2 class="section-title">어떻게 작동하나요?</h2>
+    <p class="section-sub">3단계만으로 외국 책을 완벽한 한국어 콘텐츠로 변환하세요</p>
+    <div class="process-steps">
+      <div class="process-card">
+        <div class="process-icon">⬆️</div>
+        <div class="process-step-num">Step 1</div>
+        <h3>업로드</h3>
+        <p>PDF, EPUB, DOCX 파일을 업로드하세요. 드래그 앤 드롭으로 간편하게.</p>
+      </div>
+      <div class="process-arrow">→</div>
+      <div class="process-card">
+        <div class="process-icon">🤖</div>
+        <div class="process-step-num">Step 2</div>
+        <h3>AI 번역</h3>
+        <p>Gemini AI가 문맥 기반으로 번역합니다. 단순 직역이 아닌 자연스러운 한국어로.</p>
+      </div>
+      <div class="process-arrow">→</div>
+      <div class="process-card">
+        <div class="process-icon">✨</div>
+        <div class="process-step-num">Step 3</div>
+        <h3>콘텐츠 확장</h3>
+        <p>요약, 이미지, 학습 질문까지 자동 생성. 완성도 높은 학습 자료로.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="section-inner">
+    <h2 class="section-title">ReBook AI의 특장점</h2>
+    <p class="section-sub">단순 번역을 넘어 완전한 학습 콘텐츠를 만들어드립니다</p>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">🌐</div>
+        <h3>문맥 기반 번역</h3>
+        <p>단순 문장 번역이 아닌 책 전체 맥락을 이해하여 자연스럽고 정확한 번역을 제공합니다.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🖼️</div>
+        <h3>AI 이미지 생성</h3>
+        <p>챕터 내용에 맞는 개념도, 다이어그램을 자동으로 생성해 시각적 이해를 돕습니다.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📝</div>
+        <h3>챕터별 요약</h3>
+        <p>핵심 내용을 3-5문장으로 압축하여 바쁜 독자도 핵심을 빠르게 파악할 수 있습니다.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">💡</div>
+        <h3>개념 설명</h3>
+        <p>어려운 용어와 개념을 쉽게 풀어서 설명합니다. 배경 지식이 없어도 이해 가능합니다.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">❓</div>
+        <h3>AI 튜터</h3>
+        <p>학습 질문을 자동으로 생성하여 이해도를 확인하고 깊은 학습을 유도합니다.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📤</div>
+        <h3>출판 지원</h3>
+        <p>완성된 번역본을 PDF, EPUB 형태로 다운로드하고 팀원들과 공유할 수 있습니다.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section class="stats">
+  <div class="section-inner">
+    <h2 class="section-title">신뢰할 수 있는 플랫폼</h2>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-number" id="cnt1">0</span>
+        <span class="stat-label">번역된 책</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-number" id="cnt2">0</span>
+        <span class="stat-label">지원 언어</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-number" id="cnt3">0</span>
+        <span class="stat-label">번역 정확도</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-number" id="cnt4">0</span>
+        <span class="stat-label">활성 사용자</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="pricing" id="pricing">
+  <div class="section-inner">
+    <h2 class="section-title">합리적인 요금제</h2>
+    <p class="section-sub">필요에 맞는 플랜을 선택하세요. 언제든지 변경 가능합니다.</p>
+    <div class="pricing-grid">
+      <div class="pricing-card">
+        <div class="pricing-name">Basic</div>
+        <div class="pricing-price">무료</div>
+        <div class="pricing-desc">개인 학습자를 위한 무료 플랜</div>
+        <ul class="pricing-features">
+          <li>월 3권 번역</li>
+          <li>챕터별 요약</li>
+          <li>기본 번역 품질</li>
+          <li>PDF 다운로드</li>
+          <li>커뮤니티 지원</li>
+        </ul>
+        <button class="btn-pricing btn-pricing-outline">무료로 시작하기</button>
+      </div>
+      <div class="pricing-card featured">
+        <div class="popular-badge">🔥 인기</div>
+        <div class="pricing-name">Pro</div>
+        <div class="pricing-price">29,000<span>원/월</span></div>
+        <div class="pricing-desc">전문 번역가·연구자를 위한 플랜</div>
+        <ul class="pricing-features">
+          <li>무제한 번역</li>
+          <li>AI 이미지 생성 (월 100장)</li>
+          <li>고급 번역 품질</li>
+          <li>용어집 관리</li>
+          <li>EPUB/PDF 출판</li>
+          <li>팀 공유 (최대 5명)</li>
+          <li>우선 지원</li>
+        </ul>
+        <button class="btn-pricing btn-pricing-gold">Pro 시작하기</button>
+      </div>
+      <div class="pricing-card">
+        <div class="pricing-name">Enterprise</div>
+        <div class="pricing-price">99,000<span>원/월</span></div>
+        <div class="pricing-desc">출판사·교육 기관을 위한 플랜</div>
+        <ul class="pricing-features">
+          <li>무제한 번역</li>
+          <li>AI 이미지 무제한</li>
+          <li>최고급 번역 품질</li>
+          <li>전용 용어 DB</li>
+          <li>화이트라벨 출판</li>
+          <li>무제한 팀원</li>
+          <li>전담 매니저</li>
+          <li>API 접근</li>
+        </ul>
+        <button class="btn-pricing btn-pricing-outline">도입 문의하기</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-grid">
+    <div class="footer-col">
+      <img src="assets/logo-rebook-ai.jpg" alt="ReBook AI" style="height:40px; border-radius:6px; margin-bottom:12px;">
+      <p>외국 책을 한국어 AI 콘텐츠로 재탄생시키는 플랫폼입니다. 번역의 경계를 넘어 지식의 가치를 높입니다.</p>
+    </div>
+    <div class="footer-col">
+      <h4>서비스</h4>
+      <ul>
+        <li><a href="pages/dashboard.html">내 서재</a></li>
+        <li><a href="pages/upload.html">책 업로드</a></li>
+        <li><a href="pages/ai-content.html">AI 확장</a></li>
+        <li><a href="pages/gallery.html">이미지 갤러리</a></li>
+        <li><a href="#pricing">요금제</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>고객지원</h4>
+      <ul>
+        <li><a href="pages/manual.html">매뉴얼</a></li>
+        <li><a href="pages/manual.html#faq">FAQ</a></li>
+        <li><a href="#">이용약관</a></li>
+        <li><a href="#">개인정보처리방침</a></li>
+        <li><a href="#">업데이트 노트</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>연락처</h4>
+      <ul>
+        <li><a href="mailto:hello@aibookstudio.kr">📧 hello@aibookstudio.kr</a></li>
+        <li><a href="#">💬 카카오톡 채널</a></li>
+        <li><a href="#">📞 02-1234-5678</a></li>
+        <li><a href="#">🏢 서울시 강남구</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    © 2026 ReBook AI. All rights reserved. | 사업자등록번호: 123-45-67890
+  </div>
+</footer>
+
+<!-- CHATBOT WIDGET (JS 자동 생성) -->
+<script src="js/chatbot-widget.js"></script>
+<script>
+  // Mobile menu
+  function toggleMenu() {
+    const menu = document.getElementById('mobileMenu');
+    menu.classList.toggle('open');
+  }
+
+  // Stats counter animation
+  function animateCounter(el, target, suffix, duration) {
+    let start = 0;
+    const step = target / (duration / 16);
+    const timer = setInterval(() => {
+      start = Math.min(start + step, target);
+      if (suffix === '%') {
+        el.textContent = start.toFixed(1) + suffix;
+      } else {
+        el.textContent = Math.floor(start).toLocaleString() + suffix;
+      }
+      if (start >= target) clearInterval(timer);
+    }, 16);
+  }
+
+  // Intersection Observer for stats
+  const statsSection = document.querySelector('.stats');
+  let animated = false;
+  const observer = new IntersectionObserver(entries => {
+    if (entries[0].isIntersecting && !animated) {
+      animated = true;
+      animateCounter(document.getElementById('cnt1'), 1000, '+', 1200);
+      animateCounter(document.getElementById('cnt2'), 50, '+', 1000);
+      animateCounter(document.getElementById('cnt3'), 99.2, '%', 1400);
+      animateCounter(document.getElementById('cnt4'), 10000, '+', 1500);
+    }
+  }, { threshold: 0.3 });
+  observer.observe(statsSection);
+
+  // Smooth close mobile menu on link click
+  document.querySelectorAll('.mobile-menu a').forEach(a => {
+    a.addEventListener('click', () => document.getElementById('mobileMenu').classList.remove('open'));
+  });
+</script>
+</body>
+</html>
